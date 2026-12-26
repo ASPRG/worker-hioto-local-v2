@@ -42,3 +42,8 @@ __pycache__/
 armbian_firstboot.html
 board.html
 usbimager_readme.md
+home-automation/**/controller
+home-automation/**/controller-v5
+home-automation/**/traffic-logger
+!home-automation/**/controller/
+!home-automation/**/traffic-logger/

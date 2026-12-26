@@ -22,7 +22,7 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const BROKER_API_HOST = process.env.BROKER_API_HOST || '192.168.137.44';
 const BROKER_API_PORT = Number(process.env.BROKER_API_PORT || 15671);
 const BROKER_API_USER = process.env.BROKER_API_USER || 'admin';
-const BROKER_API_PASS = process.env.BROKER_API_PASS || '123456Aa!';
+const BROKER_API_PASS = process.env.BROKER_API_PASS || '';
 
 const MAX_MSGS = 500;
 const messages = [];

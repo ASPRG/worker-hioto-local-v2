@@ -62,8 +62,8 @@ func parseConfig() config {
 	flag.StringVar(&c.host, "host", envOr("AMQP_HOST", "192.168.137.44"), "AMQP host")
 	flag.IntVar(&c.port, "port", envIntOr("AMQP_PORT", 5672), "AMQP port")
 	flag.StringVar(&c.vhost, "vhost", envOr("AMQP_VHOST", "/"), "AMQP vhost (design uses /home-site1)")
-	flag.StringVar(&c.user, "user", envOr("AMQP_USER", "admin"), "username")
-	flag.StringVar(&c.password, "password", envOr("AMQP_PASS", "123456Aa!"), "password")
+	flag.StringVar(&c.user, "user", envOr("AMQP_USER", ""), "username")
+	flag.StringVar(&c.password, "password", envOr("AMQP_PASS", ""), "password")
 	flag.StringVar(&c.exchange, "exchange", envOr("EXCHANGE", "home.automation"), "topic exchange")
 	flag.StringVar(&c.controllerID, "controller-id", envOr("CONTROLLER_ID", "ctrl-0001"), "controller serial/id")
 	flag.IntVar(&c.periodMS, "period-ms", envIntOr("PERIOD_MS", 1000), "control loop cadence")
@@ -71,6 +71,9 @@ func parseConfig() config {
 	flag.StringVar(&c.actuatorSerial, "actuator", envOr("ACTUATOR_SERIAL", "ACT-LMP-0002"), "bound lamp actuator serial")
 	flag.IntVar(&c.actuatorType, "actuator-type", envIntOr("ACTUATOR_TYPE", 1), "actuator device_type")
 	flag.Parse()
+	if c.user == "" || c.password == "" {
+		log.Fatal("AMQP_USER and AMQP_PASS are required")
+	}
 	return c
 }
 

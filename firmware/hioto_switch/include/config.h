@@ -11,8 +11,8 @@
  * workspace's mqtt-simulator (topics iot/{id}/telemetry|commands|status). */
 #define DEFAULT_MQTT_HOST "192.168.137.44"
 #define DEFAULT_MQTT_PORT 1883
-#define DEFAULT_MQTT_USER "admin"
-#define DEFAULT_MQTT_PASS "CHANGE_ME"
+#define DEFAULT_MQTT_USER ""
+#define DEFAULT_MQTT_PASS ""
 
 /* Empty -> device id is derived from the MAC address ("hioto-xxxxxx"). */
 #define DEFAULT_DEVICE_ID ""
@@ -26,7 +26,9 @@
 
 /* Wi-Fi provisioning access point (captive portal). */
 #define PROV_AP_SSID "HIOTO-Setup"
-#define PROV_AP_PASS "CHANGE_ME" /* >= 8 chars */
+#ifndef PROV_AP_PASS
+#define PROV_AP_PASS "" /* required: set per unit (>= 8 chars), e.g. -DPROV_AP_PASS */
+#endif
 
 /* MQTT topic templates; {id} is replaced with the device id. */
 #define TOPIC_TELEMETRY "iot/%s/telemetry"

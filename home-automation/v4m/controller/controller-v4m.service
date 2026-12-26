@@ -5,6 +5,7 @@ Wants=rabbitmq-server.service
 
 [Service]
 Type=simple
+EnvironmentFile=/etc/hioto/controller.env
 ExecStart=/root/controller-v4m -period-ms 1000 -db /var/lib/homeautomation/v4m.db -http-port 8081
 Restart=always
 RestartSec=5

@@ -9,7 +9,7 @@ permissions.
 
 ```bash
 # one of:
-rabbitmqadmin -H 192.168.137.44 -u admin -p '123456Aa!' import definitions.json
+rabbitmqadmin -H 192.168.137.44 -u admin -p '<password>' import definitions.json
 # or via the management API: PUT /api/definitions with the file body
 ```
 

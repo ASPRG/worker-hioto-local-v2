@@ -40,7 +40,7 @@ agent.crt    # client cert, CN=agent (public)
 agent.key    # client private key (KEEP PRIVATE)
 ```
 
-Plus the RabbitMQ user `agent` / password `Agent!23` (vhost `/smarthome`,
+Plus the RabbitMQ user `agent` / password `<password>` (vhost `/smarthome`,
 topic write `Aktuator`, read `.*`).
 
 ## Run
@@ -48,7 +48,7 @@ topic write `Aktuator`, read `.*`).
 ```bash
 ./agent-v4m \
   -broker-host <HOME_IP_OR_HOST> -port 5671 -vhost /smarthome \
-  -user agent -password 'Agent!23' \
+  -user agent -password '<password>' \
   -ca ./ca.crt -cert ./agent.crt -key ./agent.key \
   -server-name maincontroller \
   -out-dir /var/lib/agent-v4m -retention-days 30
