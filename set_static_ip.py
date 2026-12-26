@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Set a static IP on end0 via netplan and apply it."""
+import os
 import sys, io, time, paramiko
-ip, pw = sys.argv[1], sys.argv[2]
+ip, pw = sys.argv[1], os.environ.get('BOARD_PASS') or sys.exit('set BOARD_PASS')
 
 yaml = """network:
   version: 2

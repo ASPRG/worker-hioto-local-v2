@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Run one command on the Pi over SSH (paramiko) and print output.
-Usage: python3 ssh_cmd.py <ip> <password> <command>
+Usage: python3 ssh_cmd.py <ip> <command>   (password from BOARD_PASS)
 """
+import os
 import sys, paramiko
 try:
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 except Exception:
     pass
-ip, pw, cmd = sys.argv[1], sys.argv[2], sys.argv[3]
+ip, pw, cmd = sys.argv[1], os.environ.get('BOARD_PASS') or sys.exit('set BOARD_PASS'), sys.argv[2]
 c = paramiko.SSHClient()
 c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
 c.connect(ip, username='root', password=pw, look_for_keys=False, allow_agent=False, timeout=20)

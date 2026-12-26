@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Add a Pi-hole local DNS record: MainController.hioto -> 192.168.1.22"""
+import os
 import sys, paramiko
-ip, pw = sys.argv[1], sys.argv[2]
+ip, pw = sys.argv[1], os.environ.get('BOARD_PASS') or sys.exit('set BOARD_PASS')
 
 c = paramiko.SSHClient()
 c.set_missing_host_key_policy(paramiko.AutoAddPolicy())

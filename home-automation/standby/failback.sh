@@ -11,7 +11,7 @@ RECORD="${RECORD:-MainController.hioto}"
 
 if [ -n "$DNS_PASS" ]; then
   command -v sshpass >/dev/null 2>&1 || { echo "[failback] DNS_PASS set but sshpass missing" >&2; exit 1; }
-  dns_ssh() { sshpass -p "$DNS_PASS" ssh -o StrictHostKeyChecking=accept-new "$DNS_USER@$DNS_HOST" "$@"; }
+  dns_ssh() { SSHPASS="$DNS_PASS" sshpass -e ssh -o StrictHostKeyChecking=accept-new "$DNS_USER@$DNS_HOST" "$@"; }
 else
   dns_ssh() { ssh -o StrictHostKeyChecking=accept-new "$DNS_USER@$DNS_HOST" "$@"; }
 fi

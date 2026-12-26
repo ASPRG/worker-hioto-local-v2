@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Change Pi static IP to 192.168.1.99/24 (gw/dns 192.168.1.1)."""
+import os
 import sys, io, paramiko
-ip, pw = sys.argv[1], sys.argv[2]
+ip, pw = sys.argv[1], os.environ.get('BOARD_PASS') or sys.exit('set BOARD_PASS')
 
 yaml = """network:
   version: 2
