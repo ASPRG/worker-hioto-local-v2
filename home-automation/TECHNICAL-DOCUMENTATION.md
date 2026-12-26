@@ -507,7 +507,7 @@ Wants=rabbitmq-server.service
 Type=simple
 ExecStart=/root/controller-v4m -period-ms 1000 -db /var/lib/homeautomation/v4m.db \
   -http-port 8081 -broker-host 192.168.1.22 -vhost /smarthome \
-  -user smarthome -password Ssm4rt2!
+  -user smarthome -password <password>
 Restart=always
 RestartSec=5
 ```
@@ -795,7 +795,7 @@ local identity and security without losing the tablet compatibility.
 7. **Registration hardening** — QR payload carries a short-lived **onboarding
    token**; the registration endpoint requires it (prevents unauthenticated
    device injection).
-8. **Secrets** — move `smarthome/Ssm4rt2!` out of the unit file into a
+8. **Secrets** — move `smarthome/<password>` out of the unit file into a
    permission-restricted env/file (systemd `EnvironmentFile` + `chmod 600`).
 
 **Security diagram:** see §14.6 / `assets/v5-security-arch.png`.

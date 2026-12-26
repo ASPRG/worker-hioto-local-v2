@@ -32,10 +32,12 @@ type config struct {
 	exchange   string
 	periodMS   int
 	dbPath     string
+	seed       bool
 	rulesJSON  string
 	brokerHost string // public broker address encoded in QR
 	mqttPort   int    // plaintext MQTT port encoded in QR
 	httpPort   int    // device-management HTTP API port
+	adminKey   string // shared secret for all HTTP and WebSocket routes
 }
 
 func envOr(key, def string) string {
@@ -44,6 +46,7 @@ func envOr(key, def string) string {
 	}
 	return def
 }
+
 func envIntOr(key string, def int) int {
 	if v := os.Getenv(key); v != "" {
 		if n, err := strconv.Atoi(v); err == nil {
@@ -57,16 +60,24 @@ func parseConfig() config {
 	flag.StringVar(&c.host, "host", envOr("AMQP_HOST", "127.0.0.1"), "AMQP host")
 	flag.IntVar(&c.port, "port", envIntOr("AMQP_PORT", 5672), "AMQP port (plaintext)")
 	flag.StringVar(&c.vhost, "vhost", envOr("AMQP_VHOST", "/"), "vhost")
-	flag.StringVar(&c.user, "user", envOr("AMQP_USER", "admin"), "username")
-	flag.StringVar(&c.password, "password", envOr("AMQP_PASS", "123456Aa!"), "password")
+	flag.StringVar(&c.user, "user", envOr("AMQP_USER", ""), "username")
+	flag.StringVar(&c.password, "password", envOr("AMQP_PASS", ""), "password")
 	flag.StringVar(&c.exchange, "exchange", envOr("EXCHANGE", "home.automation"), "topic exchange")
 	flag.IntVar(&c.periodMS, "period-ms", envIntOr("PERIOD_MS", 1000), "control loop cadence")
 	flag.StringVar(&c.dbPath, "db", envOr("DB_PATH", "/var/lib/homeautomation/v4m.db"), "SQLite database")
+	flag.BoolVar(&c.seed, "seed", false, "load example devices and rules into an empty database")
 	flag.StringVar(&c.rulesJSON, "rules-json", envOr("RULES_JSON", ""), "rule_devices JSON export to import on startup")
 	flag.StringVar(&c.brokerHost, "broker-host", envOr("BROKER_HOST", "192.168.137.44"), "public broker address (for QR)")
 	flag.IntVar(&c.mqttPort, "mqtt-port", envIntOr("MQTT_PORT", 1883), "plaintext MQTT port (for QR)")
 	flag.IntVar(&c.httpPort, "http-port", envIntOr("HTTP_PORT", 8081), "device-management HTTP API port")
+	flag.StringVar(&c.adminKey, "admin-key", envOr("ADMIN_KEY", ""), "shared secret for management API and WebSocket (Authorization: Bearer)")
 	flag.Parse()
+	if c.user == "" {
+		log.Fatal("AMQP_USER (or -user flag) is required — refusing to start without broker credentials")
+	}
+	if c.password == "" {
+		log.Fatal("AMQP_PASS (or -password flag) is required — refusing to start without broker credentials")
+	}
 	return c
 }
 
@@ -191,9 +202,9 @@ func kickRules() {
 	default:
 	}
 }
-func (s *state) putSensor(k string, v float64)       { s.mu.Lock(); s.sensors[k] = v; s.mu.Unlock() }
-func (s *state) putOverride(k string, v bool)        { s.mu.Lock(); s.overrides[k] = v; s.mu.Unlock() }
-func (s *state) putActType(k string, v int)          { s.mu.Lock(); s.actTypes[k] = v; s.mu.Unlock() }
+func (s *state) putSensor(k string, v float64) { s.mu.Lock(); s.sensors[k] = v; s.mu.Unlock() }
+func (s *state) putOverride(k string, v bool)  { s.mu.Lock(); s.overrides[k] = v; s.mu.Unlock() }
+func (s *state) putActType(k string, v int)    { s.mu.Lock(); s.actTypes[k] = v; s.mu.Unlock() }
 func (s *state) putRule(r rule) {
 	s.mu.Lock()
 	s.rules[r.Name] = r
@@ -388,11 +399,27 @@ func importRulesJSON(d *DB, path string) error {
 	return d.importRuleDevices(rows)
 }
 
+// seedIfEmpty loads the example devices and rules into an empty database, for
+// demos and the simulator.
+func seedIfEmpty(db *DB, enabled bool) {
+	if !enabled || db.countDevices() != 0 {
+		return
+	}
+	seedDefaultDevices(db)
+	seedHiotoDevices(db)
+	seedHiotoRules(db)
+	seedLightRules(db)
+	log.Printf("[seed] seeded example devices + rules")
+}
+
 // ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
 func main() {
 	cfg := parseConfig()
+	if cfg.adminKey == "" {
+		log.Fatal("ADMIN_KEY is required: it protects every HTTP and WebSocket route")
+	}
 	// Cap rule evaluation at 3 times/second (min 333 ms per tick).
 	if cfg.periodMS < 333 {
 		cfg.periodMS = 333
@@ -414,7 +441,7 @@ func main() {
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
 	go func() { <-sig; tel.flush(); os.Exit(0) }()
 
-	// Import rule_devices from a JSON export if provided; otherwise seed defaults.
+	// Import rule_devices from a JSON export if provided.
 	if cfg.rulesJSON != "" {
 		if err := importRulesJSON(db, cfg.rulesJSON); err != nil {
 			log.Printf("[import] %v", err)
@@ -422,13 +449,7 @@ func main() {
 			log.Printf("[import] imported rule_devices from %s", cfg.rulesJSON)
 		}
 	}
-	if db.countDevices() == 0 {
-		seedDefaultDevices(db)
-		seedHiotoDevices(db)
-		seedHiotoRules(db)
-		seedLightRules(db)
-		log.Printf("[seed] seeded default devices + rules")
-	}
+	seedIfEmpty(db, cfg.seed)
 
 	// Load devices + rules from SQLite.
 	devices, err := db.listDevices()
@@ -441,12 +462,13 @@ func main() {
 	}
 
 	st := newState()
-	// register device kinds/types from the DB + build an in-memory registry map
-	// (avoids a SQLite SELECT per message).
+	// register device kinds/types from the DB + build an in-memory registry
+	// (avoids a SQLite SELECT per message; protected by RWMutex for safe
+	// concurrent access from AMQP goroutine and HTTP handler goroutines).
 	actType := map[string]int{}
-	deviceMap := map[string]Device{}
+	reg := newRegistry()
 	for _, dev := range devices {
-		deviceMap[dev.GUID] = dev
+		reg.Set(dev.GUID, dev)
 		if dev.Kind == KindActuator || dev.Kind == KindHybrid {
 			actType[dev.GUID] = numericType(dev.Type)
 			st.putActType(dev.GUID, numericType(dev.Type))
@@ -466,12 +488,13 @@ func main() {
 		// HIOTO-topic messages use a plain {guid, value, ...} payload,
 		// not the V4 envelope.
 		if isHiotoRoutingKey(d.RoutingKey) {
-			handleHioto(d.RoutingKey, d.Body, st, db, deviceMap)
+			handleHioto(d.RoutingKey, d.Body, st, db, reg)
 			return
 		}
 		parts := strings.Split(d.RoutingKey, ".")
 		var env envelope
-		if json.Unmarshal(d.Body, &env) != nil {
+		if err := json.Unmarshal(d.Body, &env); err != nil {
+			log.Printf("[mqtt] dropped %s: invalid envelope: %v", d.RoutingKey, err) // body not logged
 			return
 		}
 		switch {
@@ -496,7 +519,7 @@ func main() {
 
 				st.putSensor(p.SerialNumber, v)
 				kickRules()
-				recordTelemetry(p.SerialNumber, deviceMap[p.SerialNumber].Name, "value", v)
+				recordTelemetry(p.SerialNumber, reg.Name(p.SerialNumber), "value", v)
 				_ = db.touchDevice(p.SerialNumber)
 			}
 		case len(parts) == 5 && parts[1] == "actuator" && parts[4] == "state":
@@ -530,9 +553,9 @@ func main() {
 				log.Printf("[out] publish error: %v", err)
 				return
 			}
-			recordTelemetry(actuator, deviceMap[actuator].Name, "cmd", val)
+			recordTelemetry(actuator, reg.Name(actuator), "cmd", val)
 			// Devices don't publish feedback, so reflect the commanded state live.
-			if dev, ok := deviceMap[actuator]; ok {
+			if dev, ok := reg.Get(actuator); ok {
 				recordLive(actuator, dev.Kind, numericType(dev.Type), val, dev.Name, dev.Type)
 				_ = db.updateDeviceStatus(actuator, floatStr(val))
 			}
@@ -554,14 +577,14 @@ func main() {
 			log.Printf("[out] publish error: %v", err)
 			return
 		}
-		recordTelemetry(actuator, deviceMap[actuator].Name, "cmd", val)
+		recordTelemetry(actuator, reg.Name(actuator), "cmd", val)
 	}
 
 	// HIOTO-compatible REST API for the existing Android app (separate port).
-	startHiotoAPI(db, st, cfg, publish, deviceMap)
+	startHiotoAPI(db, st, cfg, publish, reg)
 
 	// Device-management API + embedded web UI (manager/dashboard) on :8081.
-	startHTTP(db, st, cfg, publish, deviceMap)
+	startHTTP(db, st, cfg, publish, reg)
 
 	// Periodic state sync: re-send each actuator's authoritative state so it
 	// stays aligned with the controller ("1 extra command" per device). Lamps

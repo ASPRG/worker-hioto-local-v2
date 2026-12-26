@@ -18,8 +18,9 @@ SYNC_BINARY="${SYNC_BINARY:-1}"         # also pull a newer controller binary
 
 if [ -n "$PRIMARY_PASS" ]; then
   command -v sshpass >/dev/null 2>&1 || { echo "[sync] PRIMARY_PASS set but sshpass missing" >&2; exit 1; }
-  RSYNC_RSH="sshpass -p '$PRIMARY_PASS' ssh"
-  ssh_primary() { sshpass -p "$PRIMARY_PASS" ssh -o StrictHostKeyChecking=accept-new "$PRIMARY_USER@$PRIMARY_HOST" "$@"; }
+  export SSHPASS="$PRIMARY_PASS"
+  RSYNC_RSH="sshpass -e ssh"
+  ssh_primary() { SSHPASS="$PRIMARY_PASS" sshpass -e ssh -o StrictHostKeyChecking=accept-new "$PRIMARY_USER@$PRIMARY_HOST" "$@"; }
 else
   RSYNC_RSH="ssh"
   ssh_primary() { ssh -o StrictHostKeyChecking=accept-new "$PRIMARY_USER@$PRIMARY_HOST" "$@"; }

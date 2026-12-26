@@ -154,16 +154,20 @@ func hiotoFloorByID(id int) *hiotoFloor {
 func fmtSwitchVal(val float64, twoBit bool) string {
 	if twoBit {
 		switch int(val) {
-		case 0: return "00"
-		case 1: return "01"
-		case 2: return "10"
-		default: return "11"
+		case 0:
+			return "00"
+		case 1:
+			return "01"
+		case 2:
+			return "10"
+		default:
+			return "11"
 		}
 	}
 	return strconv.Itoa(int(val))
 }
 
-func startHiotoAPI(db *DB, st *state, cfg config, publish func(string, float64), deviceMap map[string]Device) {
+func startHiotoAPI(db *DB, st *state, cfg config, publish func(string, float64), reg *deviceRegistry) {
 	port := envIntOr("HIOTO_PORT", 8000)
 
 	// Precompute which sensors are 2-channel (any rule input value 2 or 3).
@@ -227,10 +231,10 @@ func startHiotoAPI(db *DB, st *state, cfg config, publish func(string, float64),
 			for _, rd := range rows {
 				out = append(out, hiotoRule{
 					ID: rd.ID, GuidSensor: rd.InputGUID,
-					SensorName:       nameOfDevice(deviceMap, rd.InputGUID),
-					SensorInputValue: fmtSwitchVal(rd.InputValue, twoBit[rd.InputGUID]),
-					GuidAktuator:     rd.OutputGUID,
-					AktuatorName:     nameOfDevice(deviceMap, rd.OutputGUID),
+					SensorName:          nameOfDevice(reg, rd.InputGUID),
+					SensorInputValue:    fmtSwitchVal(rd.InputValue, twoBit[rd.InputGUID]),
+					GuidAktuator:        rd.OutputGUID,
+					AktuatorName:        nameOfDevice(reg, rd.OutputGUID),
 					AktuatorOutputValue: fmtSwitchVal(rd.OutputValue, false),
 				})
 			}
@@ -249,7 +253,7 @@ func startHiotoAPI(db *DB, st *state, cfg config, publish func(string, float64),
 
 		case path == "/api/device":
 			if r.Method == http.MethodPost {
-				hiotoRegisterDevice(rw, r, db)
+				hiotoRegisterDevice(rw, r, db, reg)
 			} else {
 				hiotoJSON(rw, 405, "method not allowed", nil)
 			}
@@ -269,9 +273,14 @@ func startHiotoAPI(db *DB, st *state, cfg config, publish func(string, float64),
 				}
 				hiotoJSON(rw, 200, "Success", hiotoDeviceDTO(1, d))
 			case http.MethodPut:
-				hiotoUpdateDevice(rw, r, db, guid, deviceMap)
+				hiotoUpdateDevice(rw, r, db, guid, reg)
 			case http.MethodDelete:
-				_ = db.deleteDevice(guid)
+				if err := db.deleteDevice(guid); err != nil {
+					hiotoJSON(rw, 500, "database error", nil)
+					log.Printf("[db] %v", err)
+					return
+				}
+				reg.Refresh(db, guid)
 				hiotoJSON(rw, 200, "Success", map[string]bool{"ok": true})
 			default:
 				hiotoJSON(rw, 405, "method not allowed", nil)
@@ -298,14 +307,14 @@ func startHiotoAPI(db *DB, st *state, cfg config, publish func(string, float64),
 	addr := fmt.Sprintf(":%d", port)
 	log.Printf("HIOTO-compatible API on %s", addr)
 	go func() {
-		if err := http.ListenAndServe(addr, mux); err != nil {
+		if err := newServer(addr, withAuth(cfg.adminKey, mux)).ListenAndServe(); err != nil {
 			log.Fatalf("hioto http: %v", err)
 		}
 	}()
 }
 
-func nameOfDevice(deviceMap map[string]Device, guid string) string {
-	if d, ok := deviceMap[guid]; ok && d.Name != "" {
+func nameOfDevice(reg *deviceRegistry, guid string) string {
+	if d, ok := reg.Get(guid); ok && d.Name != "" {
 		return d.Name
 	}
 	return guid
@@ -352,7 +361,7 @@ func hiotoControl(rw http.ResponseWriter, r *http.Request, db *DB, publish func(
 	hiotoJSON(rw, 200, "Success control device", map[string]interface{}{"guid": guid, "value": val})
 }
 
-func hiotoRegisterDevice(rw http.ResponseWriter, r *http.Request, db *DB) {
+func hiotoRegisterDevice(rw http.ResponseWriter, r *http.Request, db *DB, reg *deviceRegistry) {
 	var dev Device
 	if err := json.NewDecoder(r.Body).Decode(&dev); err != nil {
 		hiotoJSON(rw, 400, "bad json", nil)
@@ -366,11 +375,16 @@ func hiotoRegisterDevice(rw http.ResponseWriter, r *http.Request, db *DB) {
 	if dev.Type == "" {
 		dev.Type = "SENSOR"
 	}
-	_ = db.upsertDevice(dev)
+	if err := db.upsertDevice(dev); err != nil {
+		hiotoJSON(rw, 500, "database error", nil)
+		log.Printf("[db] %v", err)
+		return
+	}
+	reg.Refresh(db, dev.GUID)
 	hiotoJSON(rw, 200, "Success register device", map[string]string{"guid": dev.GUID})
 }
 
-func hiotoUpdateDevice(rw http.ResponseWriter, r *http.Request, db *DB, guid string, deviceMap map[string]Device) {
+func hiotoUpdateDevice(rw http.ResponseWriter, r *http.Request, db *DB, guid string, reg *deviceRegistry) {
 	var b struct {
 		MAC  string `json:"mac"`
 		Type string `json:"type"`
@@ -392,17 +406,12 @@ func hiotoUpdateDevice(rw http.ResponseWriter, r *http.Request, db *DB, guid str
 	cur.Type = b.Type
 	cur.MAC = b.MAC
 	cur.Category = b.Type
-	_ = db.updateDevice(cur)
-	// Keep the in-memory registry in sync so live broadcasts don't revert it.
-	if dev, ok := deviceMap[guid]; ok {
-		dev.Name = cur.Name
-		dev.Type = cur.Type
-		dev.MAC = cur.MAC
-		dev.Category = cur.Category
-		dev.Kind = kindOf(dev.Type)
-		dev.ValueType = valueTypeOf(dev.Type)
-		deviceMap[guid] = dev
+	if err := db.updateDevice(cur); err != nil {
+		hiotoJSON(rw, 500, "database error", nil)
+		log.Printf("[db] %v", err)
+		return
 	}
+	reg.Refresh(db, guid)
 	hiotoJSON(rw, 200, "Success Update Device", map[string]string{"guid": guid})
 }
 
@@ -436,7 +445,11 @@ func hiotoCreateRule(rw http.ResponseWriter, r *http.Request, db *DB, st *state)
 		hiotoJSON(rw, 400, "guid_sensor, sensor_input_value, guid_aktuator, aktuator_output_value required", nil)
 		return
 	}
-	_ = db.insertRuleDevice(RuleDevice{InputGUID: inGUID, InputValue: inVal, OutputGUID: outGUID, OutputValue: outVal})
+	if err := db.insertRuleDevice(RuleDevice{InputGUID: inGUID, InputValue: inVal, OutputGUID: outGUID, OutputValue: outVal}); err != nil {
+		hiotoJSON(rw, 500, "database error", nil)
+		log.Printf("[db] %v", err)
+		return
+	}
 	reloadRules(st, db)
 	hiotoJSON(rw, 200, "Success create rules", map[string]bool{"ok": true})
 }

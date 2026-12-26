@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Set Pi to static 192.168.1.3/24 gw 192.168.1.1, update Pi-hole upstream, apply."""
+import os
 import sys, io, time, paramiko
-ip, pw = sys.argv[1], sys.argv[2]
+ip, pw = sys.argv[1], os.environ.get('BOARD_PASS') or sys.exit('set BOARD_PASS')
 
 yaml = """network:
   version: 2

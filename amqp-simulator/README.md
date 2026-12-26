@@ -43,7 +43,7 @@ It publishes a JSON telemetry reading every 5 s with routing key
 | `--port <p>` | `AMQP_PORT` | `5672` | AMQP port |
 | `--vhost <v>` | `AMQP_VHOST` | `/` | Virtual host |
 | `--user <u>` | `AMQP_USER` | `admin` | Username |
-| `--password <p>` | `AMQP_PASS` | `123456Aa!` | Password |
+| `--password <p>` | `AMQP_PASS` | `<password>` | Password |
 | `--exchange <name>` | `EXCHANGE` | `iot` | Topic exchange |
 | `--device <id>` | `DEVICE_ID` | `sim-001` | Device ID |
 | `--count <n>` | `COUNT` | `1` | Number of devices |

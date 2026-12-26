@@ -3,7 +3,7 @@
 
 Usage: publish_firmware.py <file> --device <type> --version 1.2.3 [--base-url http://192.168.1.99:8080] [--note "..."]
 """
-import os, json, hashlib, shutil, argparse
+import os, json, hashlib, re, shutil, argparse
 from datetime import datetime, timezone
 
 ROOT = '/srv/ota'
@@ -27,6 +27,9 @@ def main():
     args = ap.parse_args()
 
     device = args.device.strip().lower()
+    # becomes a directory name under ROOT
+    if not re.fullmatch(r'[a-z0-9_][a-z0-9._-]*', device):
+        ap.error('--device may contain only letters, digits, . _ -')
     firm_dir = os.path.join(ROOT, device, 'firmware')
     manifest_path = os.path.join(ROOT, device, 'latest.json')
     os.makedirs(firm_dir, exist_ok=True)

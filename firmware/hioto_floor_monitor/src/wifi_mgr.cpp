@@ -93,10 +93,11 @@ void wifi_mgr_start_portal(void) {
   delay(100);
   WiFi.mode(WIFI_AP);
   WiFi.softAPConfig(kApIp, kApIp, kApMask);
+  static_assert(sizeof(PROV_AP_PASS) > 8, "PROV_AP_PASS must be at least 8 characters");
   WiFi.softAP(PROV_AP_SSID, PROV_AP_PASS);
   delay(100);
-  Serial.printf("[wifi] AP: %s  pass: %s  -> http://%s\n", PROV_AP_SSID,
-                PROV_AP_PASS, kApIp.toString().c_str());
+  Serial.printf("[wifi] AP: %s  -> http://%s\n", PROV_AP_SSID,
+                kApIp.toString().c_str());
 
   s_dns.start(53, "*", kApIp);
   s_server.on("/", HTTP_GET, portal_page);

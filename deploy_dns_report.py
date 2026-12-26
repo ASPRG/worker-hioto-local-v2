@@ -7,7 +7,7 @@ try:
 except Exception:
     pass
 
-ip, pw = sys.argv[1], sys.argv[2]
+ip, pw = sys.argv[1], os.environ.get('BOARD_PASS') or sys.exit('set BOARD_PASS')
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 # Seed known devices (MAC -> name + category). Edit /etc/hioto/devices.json to refine.

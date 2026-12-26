@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"log"
 	"net/http"
 	"sort"
 	"strconv"
@@ -95,7 +96,7 @@ func liveSnapshot(db *DB) (sensors, actuators []map[string]interface{}) {
 
 // registerWebHandlers adds the live dashboard + control endpoints and the
 // embedded manager/dashboard static files to an existing mux.
-func registerWebHandlers(mux *http.ServeMux, db *DB, publish func(string, float64)) {
+func registerWebHandlers(mux *http.ServeMux, db *DB, publish func(string, float64), reg *deviceRegistry) {
 	// live state snapshot + SSE stream
 	mux.HandleFunc("/api/state", func(rw http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
@@ -204,6 +205,10 @@ func registerWebHandlers(mux *http.ServeMux, db *DB, publish func(string, float6
 			http.Error(rw, "serial required", 400)
 			return
 		}
+		if dev, ok := reg.Get(serial); ok && dev.Kind == KindActuator {
+			http.Error(rw, "device is an actuator, use /api/override", 400)
+			return
+		}
 		// manual sensor set: record locally and push a state value.
 		recordLive(serial, "sensor", 1, val, "", "")
 		publish(serial, val)
@@ -228,7 +233,12 @@ func registerWebHandlers(mux *http.ServeMux, db *DB, publish func(string, float6
 		if dev.Type == "" {
 			dev.Type = "SENSOR"
 		}
-		_ = db.upsertDevice(dev)
+		if err := db.upsertDevice(dev); err != nil {
+			http.Error(rw, "database error", 500)
+			log.Printf("[db] %v", err)
+			return
+		}
+		reg.Refresh(db, dev.GUID)
 		_ = json.NewEncoder(rw).Encode(map[string]interface{}{"guid": dev.GUID, "type": dev.Type, "device": dev})
 	})
 	mux.HandleFunc("/api/revoke-device/", func(rw http.ResponseWriter, r *http.Request) {
@@ -237,7 +247,12 @@ func registerWebHandlers(mux *http.ServeMux, db *DB, publish func(string, float6
 			http.Error(rw, "guid required", 400)
 			return
 		}
-		_ = db.deleteDevice(guid)
+		if err := db.deleteDevice(guid); err != nil {
+			http.Error(rw, "database error", 500)
+			log.Printf("[db] %v", err)
+			return
+		}
+		reg.Refresh(db, guid)
 		_ = json.NewEncoder(rw).Encode(map[string]bool{"ok": true})
 	})
 

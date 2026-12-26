@@ -9,7 +9,7 @@ const fs = require('fs');
 const BROKER = process.env.MQTT_HOST || '192.168.137.44';
 const PORT = Number(process.env.MQTT_PORT || 8883); // MQTTS
 const USER = process.env.MQTT_USER || 'admin';
-const PASS = process.env.MQTT_PASS || '123456Aa!';
+const PASS = process.env.MQTT_PASS || '';
 const CERTS_DIR = process.env.CERTS_DIR || path.join(__dirname, '..', 'certs');
 
 // Inventory — house of 2 parents + 4 children.

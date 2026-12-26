@@ -13,7 +13,7 @@ Endpoints:
   POST /api/report                           -> device reports post-flash result (logged)
   GET  /api/log?limit=100                    -> recent events
 """
-import os, json, time
+import os, json, re, time
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
@@ -22,6 +22,11 @@ ROOT = '/srv/ota'
 PORT = 8080
 BIND = '0.0.0.0'
 LOG_FILE = os.path.join(ROOT, 'ota.log')
+
+
+def is_safe_name(name):
+    """A single path component: device types and file names come from clients."""
+    return re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9._-]*', name) is not None
 
 
 def now_iso():
@@ -53,7 +58,7 @@ def get_guid(qs, headers):
 
 def read_manifest(device):
     p = os.path.join(ROOT, device, 'latest.json')
-    if os.path.isfile(p):
+    if is_safe_name(device) and os.path.isfile(p):
         with open(p, 'r', encoding='utf-8') as f:
             return f.read()
     return json.dumps({'latest_version': None, 'filename': None,
@@ -178,7 +183,7 @@ class Handler(BaseHTTPRequestHandler):
             if len(parts) == 3:
                 device, name = parts[1], parts[2]
                 fpath = os.path.join(ROOT, device, 'firmware', name)
-                if os.path.isfile(fpath):
+                if is_safe_name(device) and is_safe_name(name) and os.path.isfile(fpath):
                     size = os.path.getsize(fpath)
                     log_event(event='download', device_type=device, guid=guid, ip=ip, user_agent=ua,
                               filename=name, size=size, action='ota_execution')
@@ -208,6 +213,9 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get('Content-Length') or 0)
         except ValueError:
             length = 0
+        if length > 64 * 1024:  # a status report is tiny
+            self._json(413, {'error': 'body too large'})
+            return
         if length > 0:
             raw = self.rfile.read(length)
             try:

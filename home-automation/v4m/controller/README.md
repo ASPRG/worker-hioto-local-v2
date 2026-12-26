@@ -1,5 +1,7 @@
 # Controller V4m/V4m2 — Technical As-Built & Developer Guide
 
+> Ini controller yang aktif. Folder controller lain di `home-automation/` adalah generasi lama.
+
 This document describes the **controller** (the single Go binary `controller-v4m`)
 as it is actually built and deployed. It is written for a developer who needs to
 understand the code and extend it.
@@ -67,6 +69,16 @@ controller/
 
 ---
 
+## Authentication
+
+Set `ADMIN_KEY` in `/etc/hioto/controller.env` (mode 0600) before starting; the controller
+refuses to start without it. Every route on ports 8081 and 8000, including `/api/ws` and
+`qr.png`, needs `Authorization: Bearer <ADMIN_KEY>`. In a browser, open `/login` once.
+
+The key is shared by all clients and sent over plain HTTP, so it only suits a trusted LAN.
+
+---
+
 ## 3. Build & run
 
 ### 3.1 Cross-compile (from a PC) to ARMv7
@@ -86,7 +98,7 @@ Dependencies are vendored in `go.mod`/`go.sum` (`amqp091-go`, `modernc.org/sqlit
 ```bash
 ./controller-v4m \
   -broker-host 192.168.1.22 \
-  -vhost /smarthome -user smarthome -password 'Ssm4rt2!' \
+  -vhost /smarthome -user smarthome -password '<password>' \
   -db /var/lib/homeautomation/v4m.db \
   -http-port 8081
 ```
@@ -365,6 +377,9 @@ store in `telemetry.go`.
 
 Systemd unit: `controller-v4m.service`
 
+Create `/etc/hioto/controller.env` (mode 0600) with `AMQP_USER` and `AMQP_PASS` **before**
+replacing the binary. The controller refuses to start without them.
+
 ```ini
 [Unit]
 After=rabbitmq-server.service
@@ -373,7 +388,7 @@ Wants=rabbitmq-server.service
 Type=simple
 ExecStart=/root/controller-v4m -period-ms 1000 -db /var/lib/homeautomation/v4m.db \
   -http-port 8081 -broker-host 192.168.1.22 -vhost /smarthome \
-  -user smarthome -password 'Ssm4rt2!'
+  -user smarthome -password '<password>'
 Restart=always
 RestartSec=5
 ```
@@ -413,9 +428,9 @@ username `/smarthome:smarthome`.
 Verified end-to-end (publish via 8883 → receive on 1883):
 
 ```bash
-mosquitto_sub -h 127.0.0.1 -p 1883 -u '/smarthome:smarthome' -P 'Ssm4rt2!' -t test/tls -C 1 &
+mosquitto_sub -h 127.0.0.1 -p 1883 -u '/smarthome:smarthome' -P '<password>' -t test/tls -C 1 &
 mosquitto_pub -h 127.0.0.1 -p 8883 --cafile ca.crt --cert ESP32-DEMO-01.crt --key ESP32-DEMO-01.key \
-  -u '/smarthome:smarthome' -P 'Ssm4rt2!' -t test/tls -m hello
+  -u '/smarthome:smarthome' -P '<password>' -t test/tls -m hello
 ```
 
 See `../../DEVICE-DEVELOPMENT-GUIDE.md` §4.2 for the device-side TLS setup.
@@ -442,3 +457,5 @@ See `../../DEVICE-DEVELOPMENT-GUIDE.md` §4.2 for the device-side TLS setup.
 *As-built: V4m2 controller, 135 devices, 278 rule_devices (132 switch-state
 rules), 6 advanced rules, timer rules (at/window/duration), bounded telemetry,
 HIOTO-compatible `:8000` API, embedded dashboard, MQTT TLS terminator (stunnel).*
+
+Example devices and rules load into an empty database only with `-seed`.

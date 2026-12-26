@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
+import os
 import sys, paramiko
-ip, pw = sys.argv[1], sys.argv[2]
+ip, pw = sys.argv[1], os.environ.get('BOARD_PASS') or sys.exit('set BOARD_PASS')
 c = paramiko.SSHClient()
 c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
 c.connect(ip, username='root', password=pw, look_for_keys=False, allow_agent=False, timeout=20)

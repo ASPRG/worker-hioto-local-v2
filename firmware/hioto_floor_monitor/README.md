@@ -35,7 +35,7 @@ devices with their human names, straight from the HIOTO controller.
 ## HIOTO controller integration (this deployment)
 
 - MQTT broker: **192.168.1.22:1883**, user **`/smarthome:smarthome`**
-  (RabbitMQ 3.8.3 `vhost:user` quirk), password `Ssm4rt2!`.
+  (RabbitMQ 3.8.3 `vhost:user` quirk), password `<password>`.
 - Controller HTTP API: **192.168.1.22:8081** — `GET /api/devices`,
   `POST /api/register`.
 - The panel registers itself once in the controller as
@@ -50,7 +50,7 @@ devices with their human names, straight from the HIOTO controller.
 
 No credentials stored → the panel starts a SoftAP:
 
-1. Connect your phone/laptop to Wi-Fi **`HIOTO-Monitor-Setup`**, password **`hioto1234`**.
+1. Connect your phone/laptop to Wi-Fi **`HIOTO-Monitor-Setup`**, password **`<password>`**.
 2. Open **http://192.168.4.1** (captive portal should prompt automatically).
 3. Fill in Wi-Fi SSID/password, MQTT host/port/user/password, the floor label
    (default **`Lantai 1`**), controller host/port + floor id, brightness;

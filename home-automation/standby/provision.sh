@@ -11,6 +11,7 @@
 #                            turn it into a true clone (same CA).
 #
 # Stand-by IP: 192.168.1.23 (normal). On failover it takes 192.168.1.22.
+: "${SMARTHOME_PASS:?set SMARTHOME_PASS}" "${AGENT_PASS:?set AGENT_PASS}" "${ADMIN_KEY:?set ADMIN_KEY}"
 set -euo pipefail
 
 BACKUP="${1:-}"
@@ -105,9 +106,9 @@ for i in $(seq 1 30); do
   sleep 2
 done
 rabbitmqctl add_vhost /smarthome 2>/dev/null || true
-rabbitmqctl add_user smarthome 'Ssm4rt2!' 2>/dev/null || true
+rabbitmqctl add_user smarthome "$SMARTHOME_PASS" 2>/dev/null || true
 rabbitmqctl set_permissions -p /smarthome smarthome '.*' '.*' '.*' 2>/dev/null || true
-rabbitmqctl add_user agent 'Agent!23' 2>/dev/null || true
+rabbitmqctl add_user agent "$AGENT_PASS" 2>/dev/null || true
 rabbitmqctl set_permissions -p /smarthome agent '.*' '.*' '.*' 2>/dev/null || true
 rabbitmqctl set_topic_permissions -p /smarthome agent 'home.automation' '^Aktuator(\..*)?$' '.*' 2>/dev/null || true
 
@@ -149,6 +150,8 @@ echo "=== 7. controller (installed, DISABLED until failover) ==="
 # (step 0 deleted them).
 install -d /var/lib/homeautomation/telemetry
 if [ ! -f /etc/systemd/system/controller-v4m.service ]; then
+  install -d -m 700 /etc/hioto
+  (umask 077; printf 'AMQP_USER=smarthome\nAMQP_PASS=%s\nADMIN_KEY=%s\n' "$SMARTHOME_PASS" "$ADMIN_KEY" > /etc/hioto/controller.env)
   cat > /etc/systemd/system/controller-v4m.service <<'EOF'
 [Unit]
 After=rabbitmq-server.service
@@ -156,9 +159,9 @@ Wants=rabbitmq-server.service
 
 [Service]
 Type=simple
+EnvironmentFile=/etc/hioto/controller.env
 ExecStart=/root/controller-v4m -period-ms 1000 -db /var/lib/homeautomation/v4m.db \
-  -http-port 8081 -broker-host MainController.hioto -vhost /smarthome \
-  -user smarthome -password 'Ssm4rt2!'
+  -http-port 8081 -broker-host MainController.hioto -vhost /smarthome
 Restart=always
 RestartSec=5
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Rename the Pi's hostname to HiotoDNSServer."""
+import os
 import sys, paramiko
 try:
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
@@ -7,7 +8,7 @@ try:
 except Exception:
     pass
 
-ip, pw = sys.argv[1], sys.argv[2]
+ip, pw = sys.argv[1], os.environ.get('BOARD_PASS') or sys.exit('set BOARD_PASS')
 c = paramiko.SSHClient()
 c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
 c.connect(ip, username='root', password=pw, look_for_keys=False, allow_agent=False, timeout=20)

@@ -194,7 +194,10 @@ func registerTimerHandlers(mux *http.ServeMux, db *DB, st *state) {
 		}
 		switch {
 		case r.Method == http.MethodDelete && len(parts) == 1:
-			_ = db.deleteTimerRule(id)
+			if err := db.deleteTimerRule(id); err != nil {
+				send(rw, 500, map[string]string{"error": err.Error()})
+				return
+			}
 			loadTimerRules(db, st)
 			log.Printf("[timer] deleted #%d", id)
 			send(rw, 200, map[string]bool{"ok": true})
@@ -222,7 +225,10 @@ func registerTimerHandlers(mux *http.ServeMux, db *DB, st *state) {
 			for _, tr := range rows {
 				if tr.ID == id {
 					tr.Enabled = !tr.Enabled
-					_ = db.updateTimerRule(tr)
+					if err := db.updateTimerRule(tr); err != nil {
+						send(rw, 500, map[string]string{"error": err.Error()})
+						return
+					}
 					loadTimerRules(db, st)
 					send(rw, 200, tr)
 					return

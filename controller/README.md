@@ -38,7 +38,7 @@ go build -o controller.exe .
 | `--amqp-port` | `AMQP_PORT` | `5672` | AMQP port |
 | `--vhost` | `AMQP_VHOST` | `/` | AMQP vhost |
 | `--user` | `AMQP_USER` | `admin` | Broker username |
-| `--password` | `AMQP_PASS` | `123456Aa!` | Broker password |
+| `--password` | `AMQP_PASS` | `<password>` | Broker password |
 | `--exchange` | `EXCHANGE` | `iot` | AMQP topic exchange |
 | `--mqtt-telemetry-topic` | `MQTT_TELEMETRY_TOPIC` | `iot/+/telemetry` | MQTT subscription |
 | `--amqp-binding-key` | `AMQP_BINDING_KEY` | `iot.*.telemetry` | AMQP binding key |
