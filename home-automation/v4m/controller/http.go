@@ -1,7 +1,6 @@
 package main
 
 import (
-	"crypto/subtle"
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
@@ -32,9 +31,8 @@ func startHTTP(db *DB, st *state, cfg config, publish func(string, float64), dev
 	}
 
 	// QR payload: full HIOTO registration info so a dedicated registration app
-	// can onboard the device from a single scan. Broker credentials are NOT
-	// embedded here — the scanning app must obtain them through a separate
-	// authenticated channel.
+	// can onboard the device from a single scan. Broker credentials are not
+	// embedded here; how a device receives them is still open (issue #2).
 	qrPayload := func(dev Device) string {
 		b, _ := json.Marshal(map[string]interface{}{
 			"v":          1,
@@ -114,18 +112,6 @@ func startHTTP(db *DB, st *state, cfg config, publish func(string, float64), dev
 		guid := parts[0]
 
 		if len(parts) == 2 && parts[1] == "qr.png" && r.Method == http.MethodGet {
-			if cfg.adminKey != "" {
-				authHeader := r.Header.Get("Authorization")
-				if !strings.HasPrefix(authHeader, "Bearer ") {
-					send(rw, 401, map[string]string{"error": "unauthorized"})
-					return
-				}
-				tok := strings.TrimPrefix(authHeader, "Bearer ")
-				if subtle.ConstantTimeCompare([]byte(tok), []byte(cfg.adminKey)) != 1 {
-					send(rw, 401, map[string]string{"error": "unauthorized"})
-					return
-				}
-			}
 			dev, ok := db.getDevice(guid)
 			if !ok {
 				send(rw, 404, map[string]string{"error": "device not found"})
@@ -516,7 +502,7 @@ func startHTTP(db *DB, st *state, cfg config, publish func(string, float64), dev
 	addr := fmt.Sprintf(":%d", cfg.httpPort)
 	log.Printf("device-management API on %s", addr)
 	go func() {
-		if err := http.ListenAndServe(addr, mux); err != nil {
+		if err := http.ListenAndServe(addr, withAuth(cfg.adminKey, mux)); err != nil {
 			log.Fatalf("http: %v", err)
 		}
 	}()
