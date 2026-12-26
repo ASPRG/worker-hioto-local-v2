@@ -11,7 +11,7 @@
 #                            turn it into a true clone (same CA).
 #
 # Stand-by IP: 192.168.1.23 (normal). On failover it takes 192.168.1.22.
-: "${SMARTHOME_PASS:?set SMARTHOME_PASS}" "${AGENT_PASS:?set AGENT_PASS}"
+: "${SMARTHOME_PASS:?set SMARTHOME_PASS}" "${AGENT_PASS:?set AGENT_PASS}" "${ADMIN_KEY:?set ADMIN_KEY}"
 set -euo pipefail
 
 BACKUP="${1:-}"
@@ -151,7 +151,7 @@ echo "=== 7. controller (installed, DISABLED until failover) ==="
 install -d /var/lib/homeautomation/telemetry
 if [ ! -f /etc/systemd/system/controller-v4m.service ]; then
   install -d -m 700 /etc/hioto
-  (umask 077; printf 'AMQP_USER=smarthome\nAMQP_PASS=%s\n' "$SMARTHOME_PASS" > /etc/hioto/controller.env)
+  (umask 077; printf 'AMQP_USER=smarthome\nAMQP_PASS=%s\nADMIN_KEY=%s\n' "$SMARTHOME_PASS" "$ADMIN_KEY" > /etc/hioto/controller.env)
   cat > /etc/systemd/system/controller-v4m.service <<'EOF'
 [Unit]
 After=rabbitmq-server.service
