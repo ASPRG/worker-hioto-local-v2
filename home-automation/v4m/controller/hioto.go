@@ -90,6 +90,7 @@ func parseHiotoMessage(body []byte) (string, float64, bool) {
 func handleHioto(routingKey string, body []byte, st *state, db *DB, reg *deviceRegistry) {
 	guid, value, hasValue := parseHiotoMessage(body)
 	if guid == "" {
+		log.Printf("[hioto] dropped %s: unreadable payload (%d bytes)", routingKey, len(body))
 		return
 	}
 	dev, ok := reg.Get(guid)

@@ -47,3 +47,4 @@ home-automation/**/controller-v5
 home-automation/**/traffic-logger
 !home-automation/**/controller/
 !home-automation/**/traffic-logger/
+!requirements.txt

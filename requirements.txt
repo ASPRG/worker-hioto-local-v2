@@ -1,0 +1,2 @@
+# Third-party packages used by the deploy and provisioning scripts.
+paramiko>=3

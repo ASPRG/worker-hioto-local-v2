@@ -484,7 +484,8 @@ func main() {
 		}
 		parts := strings.Split(d.RoutingKey, ".")
 		var env envelope
-		if json.Unmarshal(d.Body, &env) != nil {
+		if err := json.Unmarshal(d.Body, &env); err != nil {
+			log.Printf("[mqtt] dropped %s: invalid envelope: %v", d.RoutingKey, err) // body not logged
 			return
 		}
 		switch {

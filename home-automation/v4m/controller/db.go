@@ -354,12 +354,6 @@ VALUES (?, ?, ?, ?, ?, ?)`,
 	return tx.Commit()
 }
 
-func (d *DB) countRuleDevices() int {
-	var n int
-	_ = d.QueryRow(`SELECT COUNT(*) FROM rule_devices`).Scan(&n)
-	return n
-}
-
 // importRuleDevices replaces the rule_devices table with the given rows (the
 // "capture from HIOTO rule_devices" path — feed it a JSON export of the table).
 func (d *DB) importRuleDevices(rows []RuleDevice) error {
@@ -375,21 +369,6 @@ func (d *DB) importRuleDevices(rows []RuleDevice) error {
 }
 
 // ---- telemetry ----
-
-func (d *DB) writeLog(guid, metric string, value float64, unit string) error {
-	if !throttled(guid + "|" + metric) {
-		return nil
-	}
-	_, err := d.Exec(`INSERT INTO logs (device_guid, metric, value, unit, received_at) VALUES (?, ?, ?, ?, ?)`,
-		guid, metric, value, unit, time.Now().UTC().Format(time.RFC3339))
-	return err
-}
-
-func (d *DB) countLogs() int {
-	var n int
-	_ = d.QueryRow(`SELECT COUNT(*) FROM logs`).Scan(&n)
-	return n
-}
 
 // pruneLogs keeps only the newest `keep` telemetry rows, bounding the legacy
 // SQLite logs table. (Telemetry now flows to the file-based bounded store, but

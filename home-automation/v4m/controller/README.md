@@ -1,5 +1,7 @@
 # Controller V4m/V4m2 — Technical As-Built & Developer Guide
 
+> Ini controller yang aktif. Folder controller lain di `home-automation/` adalah generasi lama.
+
 This document describes the **controller** (the single Go binary `controller-v4m`)
 as it is actually built and deployed. It is written for a developer who needs to
 understand the code and extend it.
