@@ -75,7 +75,9 @@ func handleWS(db *DB, publish func(string, float64)) http.HandlerFunc {
 			if b, err := json.Marshal(map[string]interface{}{
 				"code": 200, "status": true, "message": "connected", "data": out,
 			}); err == nil {
+				wsMu.Lock() // gorilla allows one writer at a time
 				_ = conn.WriteMessage(websocket.TextMessage, b)
+				wsMu.Unlock()
 			}
 		}
 

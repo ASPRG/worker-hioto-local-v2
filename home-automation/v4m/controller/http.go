@@ -486,7 +486,7 @@ func startHTTP(db *DB, st *state, cfg config, publish func(string, float64), reg
 	addr := fmt.Sprintf(":%d", cfg.httpPort)
 	log.Printf("device-management API on %s", addr)
 	go func() {
-		if err := http.ListenAndServe(addr, withAuth(cfg.adminKey, mux)); err != nil {
+		if err := newServer(addr, withAuth(cfg.adminKey, mux)).ListenAndServe(); err != nil {
 			log.Fatalf("http: %v", err)
 		}
 	}()
