@@ -62,8 +62,8 @@ func parseConfig() config {
 	flag.StringVar(&c.host, "host", envOr("AMQP_HOST", "127.0.0.1"), "AMQP host")
 	flag.IntVar(&c.port, "port", envIntOr("AMQP_PORT", 5671), "AMQPS port")
 	flag.StringVar(&c.vhost, "vhost", envOr("AMQP_VHOST", "/"), "vhost")
-	flag.StringVar(&c.user, "user", envOr("AMQP_USER", "admin"), "username")
-	flag.StringVar(&c.password, "password", envOr("AMQP_PASS", "123456Aa!"), "password")
+	flag.StringVar(&c.user, "user", envOr("AMQP_USER", ""), "username")
+	flag.StringVar(&c.password, "password", envOr("AMQP_PASS", ""), "password")
 	flag.StringVar(&c.exchange, "exchange", envOr("EXCHANGE", "home.automation"), "topic exchange")
 	flag.StringVar(&c.caFile, "ca", envOr("TLS_CA", "/etc/rabbitmq/certs/ca.crt"), "CA certificate")
 	flag.StringVar(&c.certFile, "cert", envOr("TLS_CERT", "/etc/rabbitmq/certs/monitor.crt"), "client certificate")
@@ -71,6 +71,9 @@ func parseConfig() config {
 	flag.StringVar(&c.logFile, "log", envOr("LOG_FILE", "/var/lib/homeautomation/traffic.log"), "traffic log file")
 	flag.IntVar(&c.httpPort, "http-port", envIntOr("HTTP_PORT", 8080), "HTTP query port")
 	flag.Parse()
+	if c.user == "" || c.password == "" {
+		log.Fatal("AMQP_USER and AMQP_PASS are required")
+	}
 	return c
 }
 

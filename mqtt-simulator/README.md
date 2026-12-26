@@ -21,7 +21,7 @@ The dashboard lets you:
 
 The server bridges the browser to MQTT over Server-Sent Events and auto-connects
 on startup using the `BROKER` / `MQTT_USER` / `MQTT_PASS` env vars
-(defaults: `mqtt://192.168.137.44:1883`, `admin`, `123456Aa!`).
+(defaults: `mqtt://192.168.137.44:1883`, `admin`, `<password>`).
 
 ## 1. Install
 
@@ -51,7 +51,7 @@ and subscribe to `iot/sim-001/commands`.
 | `--status <topic>` | `STATUS` | `iot/{id}/status` | Status (LWT) topic |
 | `--interval <sec>` | `INTERVAL` | `5` | Publish interval |
 | `--username <u>` | `MQTT_USER` | `admin` | MQTT username |
-| `--password <p>` | `MQTT_PASS` | `123456Aa!` | MQTT password |
+| `--password <p>` | `MQTT_PASS` | `<password>` | MQTT password |
 
 Examples:
 
@@ -59,7 +59,7 @@ Examples:
 node simulator.js --device pump-01 --interval 2
 node simulator.js --count 5
 node simulator.js --telemetry 'factory/{id}/sensors' --command 'factory/{id}/cmd'
-node simulator.js --username admin --password 123456Aa!
+node simulator.js --username admin --password <password>
 ```
 
 ## 3. Topics
@@ -74,10 +74,10 @@ The `mqtt` package ships a CLI. From this folder:
 
 ```powershell
 # Subscribe to all devices' telemetry
-npx mqtt sub -h 192.168.137.44 -p 1883 -u admin -P '123456Aa!' -t 'iot/+/telemetry' -v
+npx mqtt sub -h 192.168.137.44 -p 1883 -u admin -P '<password>' -t 'iot/+/telemetry' -v
 
 # Publish a command to a device
-npx mqtt pub -h 192.168.137.44 -p 1883 -u admin -P '123456Aa!' -t 'iot/sim-001/commands' -m '{"command":"reboot"}'
+npx mqtt pub -h 192.168.137.44 -p 1883 -u admin -P '<password>' -t 'iot/sim-001/commands' -m '{"command":"reboot"}'
 ```
 
 Run `npx mqtt --help` for the full CLI reference.

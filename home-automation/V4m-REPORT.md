@@ -31,7 +31,7 @@ device management on the Orange Pi Zero, with device **simulators** and the
 | Registration + QR scanner | PC | `home-automation/v4m/registration/server.js` | http://127.0.0.1:3007 |
 
 Orange Pi Zero: Armbian, hostname `maincontroller`, IP `192.168.137.44`, 512 MB RAM.
-RabbitMQ credentials `admin` / `123456Aa!`.
+RabbitMQ credentials `admin` / `<password>`.
 
 ### Simulators (answer: "where is the simulator?")
 

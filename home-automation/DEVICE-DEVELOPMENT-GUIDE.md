@@ -114,7 +114,7 @@ One username/password. Legacy devices share `smarthome`; new devices should get 
 > fields, not this form.)
 
 ```bash
-rabbitmqctl add_user device-001 'StrongPass!'
+rabbitmqctl add_user device-001 '<password>'
 rabbitmqctl set_permissions -p /smarthome device-001 '.*' '.*' '.*'
 rabbitmqctl set_topic_permissions -p /smarthome device-001 \
   '^(Sensor|Status|sensor_.*|Log\..*|smart_bell.*)$' '^Aktuator(\..*)?$'
@@ -153,7 +153,7 @@ verify  = 2   # 2 = require client cert (mTLS); 0 = server-only TLS
 - Broker host = `192.168.1.22` (single-board); for large/multi-subnet deployments
   use the DNS name **`mqtt.home.arpa`** — see `TECHNICAL-DOCUMENTATION.md` §12.5.
 - MQTT username = **`/smarthome:smarthome`** (`vhost:user` — see §4.1).
-- MQTT password = `Ssm4rt2!`.
+- MQTT password = `<password>`.
 - TLS: trust `ca.crt` and verify `CN=maincontroller` (SAN includes `192.168.1.22`);
   with `verify=2`, also present the device client cert.
 
@@ -183,7 +183,7 @@ import paho.mqtt.client as mqtt
 GUID, BROKER = "my-device-001", "192.168.1.22"
 
 c = mqtt.Client(client_id=GUID)
-c.username_pw_set("/smarthome:device-001", "StrongPass!")   # MQTT username is vhost:user
+c.username_pw_set("/smarthome:device-001", "<password>")   # MQTT username is vhost:user
 c.connect(BROKER, 1883, keepalive=60)
 
 c.publish("Sensor", f"{GUID}#1")          # publish state
@@ -198,7 +198,7 @@ import ssl, paho.mqtt.client as mqtt
 GUID, BROKER = "my-device-001", "192.168.1.22"
 
 c = mqtt.Client(client_id=GUID)
-c.username_pw_set("/smarthome:device-001", "StrongPass!")   # MQTT username is vhost:user
+c.username_pw_set("/smarthome:device-001", "<password>")   # MQTT username is vhost:user
 c.tls_set(ca_certs="/etc/devices/ca.crt",
           certfile="/etc/devices/my-device-001.crt",
           keyfile="/etc/devices/my-device-001.key",
@@ -217,7 +217,7 @@ c.connect(BROKER, 8883, keepalive=60)
 const char* MQTT_HOST = "192.168.1.22";
 const uint16_t MQTT_PORT = 8883;
 const char* MQTT_USER = "/smarthome:smarthome";   // vhost:user (see §4.1)
-const char* MQTT_PASS = "Ssm4rt2!";
+const char* MQTT_PASS = "<password>";
 const char* CLIENT_ID = "ESP32-DEMO-01";
 
 // Embed the three PEMs emitted by gen-device-cert.sh.
@@ -275,7 +275,7 @@ consume telemetry by binding an exclusive queue to `Sensor`, `Status`, `sensor_*
 ```go
 import amqp "github.com/rabbitmq/amqp091-go"
 
-conn, _ := amqp.Dial("amqp://device-001:StrongPass%21@192.168.1.22:5672/%2Fsmarthome")
+conn, _ := amqp.Dial("amqp://device-001:<password>@192.168.1.22:5672/%2Fsmarthome")
 ch, _ := conn.Channel()
 _ = ch.Publish("home.automation", "Aktuator", false, false,
     amqp.Publishing{ContentType: "text/plain", Body: []byte(guid + "#0")})
@@ -334,11 +334,11 @@ End-to-end MQTT over TLS (publish via 8883 → receive on 1883):
 
 ```bash
 # subscriber on the plaintext side
-mosquitto_sub -h 127.0.0.1 -p 1883 -u '/smarthome:smarthome' -P 'Ssm4rt2!' -t 'test/tls' -C 1 &
+mosquitto_sub -h 127.0.0.1 -p 1883 -u '/smarthome:smarthome' -P '<password>' -t 'test/tls' -C 1 &
 sleep 1
 # publisher through stunnel (TLS + mTLS)
 mosquitto_pub -h 127.0.0.1 -p 8883 --cafile ca.crt --cert ESP32-DEMO-01.crt --key ESP32-DEMO-01.key \
-  -u '/smarthome:smarthome' -P 'Ssm4rt2!' -t 'test/tls' -m 'hello'
+  -u '/smarthome:smarthome' -P '<password>' -t 'test/tls' -m 'hello'
 ```
 
 Confirm in RabbitMQ (`rabbitmqctl list_connections`) and in the controller

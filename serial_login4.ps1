@@ -1,4 +1,5 @@
-# Serial login attempt #4: FIXED settle logic. Test root then fallbacks with 123456Aa!.
+# Serial login attempt #4: FIXED settle logic. Test root then fallbacks with <password>.
+if (-not $env:BOARD_PASS) { throw 'Set BOARD_PASS first' }
 $ErrorActionPreference = 'Continue'
 
 $port = New-Object System.IO.Ports.SerialPort('COM4', 115200, [System.IO.Ports.Parity]::None, 8, [System.IO.Ports.StopBits]::One)
@@ -55,7 +56,7 @@ function TryLogin([string]$u, [string]$p) {
 
 $success = $false
 $who = $null
-$pw = '123456Aa!'
+$pw = $env:BOARD_PASS
 foreach($u in @('root','pi','ubuntu')) {
     Write-Host "`n=== trying $u ==="
     if(TryLogin $u $pw) { $success = $true; $who = $u; break }

@@ -1,4 +1,5 @@
 # Make eth0 IP persistent via NetworkManager (static 169.254.10.10/16 for direct link).
+if (-not $env:BOARD_PASS) { throw 'Set BOARD_PASS first' }
 $ErrorActionPreference = 'Continue'
 $port = New-Object System.IO.Ports.SerialPort('COM4', 115200, [System.IO.Ports.Parity]::None, 8, [System.IO.Ports.StopBits]::One)
 $port.ReadTimeout = 200; $port.WriteTimeout = 1000; $port.DtrEnable = $true; $port.RtsEnable = $true
@@ -14,7 +15,7 @@ for($i=0;$i -lt 8;$i++){ [void]$script:buf.Clear(); Send ''; if(WaitFor 'login:'
 if(-not $settled){ Write-Host "NO LOGIN PROMPT"; $port.Close(); exit 2 }
 [void]$script:buf.Clear(); Send 'root'
 if(-not (WaitFor 'Password:' 8000)){ Write-Host "NO PASSWORD PROMPT"; $port.Close(); exit 3 }
-[void]$script:buf.Clear(); Send '123456Aa!'
+[void]$script:buf.Clear(); Send $env:BOARD_PASS
 Drain 3500
 Send 'echo __SHELL_OK_$((1+1))__'
 if(-not (WaitFor '__SHELL_OK_2__' 6000)){ Write-Host "LOGIN FAILED"; $port.Close(); exit 4 }

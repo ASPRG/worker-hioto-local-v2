@@ -17,7 +17,7 @@ const path = require('path');
 const BROKER = process.env.MQTT_HOST || '192.168.137.44';
 const PORT = Number(process.env.MQTT_PORT || 1883);
 const USER = process.env.MQTT_USER || '/smarthome:smarthome';
-const PASS = process.env.MQTT_PASS || 'Ssm4rt2!';
+const PASS = process.env.MQTT_PASS || '';
 const RATE_LIMIT = Number(process.env.RATE_LIMIT || 3);
 
 const data = JSON.parse(fs.readFileSync(path.join(__dirname, 'devices.json'), 'utf8'));

@@ -28,7 +28,9 @@
 
 /* Wi-Fi provisioning access point (captive portal). */
 #define PROV_AP_SSID "HIOTO-Monitor-Setup"
-#define PROV_AP_PASS "" /* set per-unit at production time (>= 8 chars) */
+#ifndef PROV_AP_PASS
+#define PROV_AP_PASS "" /* required: set per unit (>= 8 chars), e.g. -DPROV_AP_PASS */
+#endif
 
 /* MQTT topic templates; {id} is replaced with the device id. */
 #define TOPIC_TELEMETRY "iot/%s/telemetry"

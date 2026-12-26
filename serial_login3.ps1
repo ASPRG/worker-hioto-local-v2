@@ -1,4 +1,5 @@
-# Serial login attempt #3: password 123456Aa! for orangepi then root.
+# Serial login attempt #3: password <password> for orangepi then root.
+if (-not $env:BOARD_PASS) { throw 'Set BOARD_PASS first' }
 $ErrorActionPreference = 'Continue'
 
 $port = New-Object System.IO.Ports.SerialPort('COM4', 115200, [System.IO.Ports.Parity]::None, 8, [System.IO.Ports.StopBits]::One)
@@ -51,7 +52,7 @@ function TryLogin([string]$u, [string]$p) {
 
 $success = $false
 $who = $null
-foreach($c in @(@{u='orangepi';p='123456Aa!'}, @{u='root';p='123456Aa!'})) {
+foreach($c in @(@{u='orangepi';p=$env:BOARD_PASS}, @{u='root';p=$env:BOARD_PASS})) {
     Write-Host "`n=== trying $($c.u) ==="
     if(TryLogin $c.u $c.p) { $success = $true; $who = $c.u; break }
 }
