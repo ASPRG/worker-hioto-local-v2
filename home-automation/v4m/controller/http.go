@@ -30,8 +30,9 @@ func startHTTP(db *DB, st *state, cfg config, publish func(string, float64), reg
 		_ = json.NewEncoder(rw).Encode(obj)
 	}
 
-	// QR payload: full HIOTO registration info + broker credentials, so a
-	// dedicated registration app can onboard the device from a single scan.
+	// QR payload: full HIOTO registration info so a dedicated registration app
+	// can onboard the device from a single scan. Broker credentials are not
+	// embedded here; how a device receives them is still open (issue #2).
 	qrPayload := func(dev Device) string {
 		b, _ := json.Marshal(map[string]interface{}{
 			"v":          1,
@@ -47,8 +48,6 @@ func startHTTP(db *DB, st *state, cfg config, publish func(string, float64), reg
 			"x_position": dev.XPosition,
 			"y_position": dev.YPosition,
 			"broker":     fmt.Sprintf("mqtt://%s:%d", cfg.brokerHost, cfg.mqttPort),
-			"user":       cfg.user,
-			"pass":       cfg.password,
 		})
 		return string(b)
 	}
