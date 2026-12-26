@@ -154,10 +154,14 @@ func hiotoFloorByID(id int) *hiotoFloor {
 func fmtSwitchVal(val float64, twoBit bool) string {
 	if twoBit {
 		switch int(val) {
-		case 0: return "00"
-		case 1: return "01"
-		case 2: return "10"
-		default: return "11"
+		case 0:
+			return "00"
+		case 1:
+			return "01"
+		case 2:
+			return "10"
+		default:
+			return "11"
 		}
 	}
 	return strconv.Itoa(int(val))
@@ -227,10 +231,10 @@ func startHiotoAPI(db *DB, st *state, cfg config, publish func(string, float64),
 			for _, rd := range rows {
 				out = append(out, hiotoRule{
 					ID: rd.ID, GuidSensor: rd.InputGUID,
-					SensorName:       nameOfDevice(reg, rd.InputGUID),
-					SensorInputValue: fmtSwitchVal(rd.InputValue, twoBit[rd.InputGUID]),
-					GuidAktuator:     rd.OutputGUID,
-					AktuatorName:     nameOfDevice(reg, rd.OutputGUID),
+					SensorName:          nameOfDevice(reg, rd.InputGUID),
+					SensorInputValue:    fmtSwitchVal(rd.InputValue, twoBit[rd.InputGUID]),
+					GuidAktuator:        rd.OutputGUID,
+					AktuatorName:        nameOfDevice(reg, rd.OutputGUID),
 					AktuatorOutputValue: fmtSwitchVal(rd.OutputValue, false),
 				})
 			}

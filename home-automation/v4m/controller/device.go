@@ -7,18 +7,18 @@ import "strings"
 
 // Categories is the canonical list of HIOTO device categories.
 var Categories = []string{
-	"AKTUATOR",             // lamps, smart plugs, door locks, sirens, DO modules
-	"SENSOR",               // light switches, RFID, panic buttons, DI modules
-	"SENSOR_CAMERA",        // security cameras
-	"SENSOR_SUHU",          // temperature + humidity
-	"SENSOR_GAS_DETECTOR",  // gas concentration
-	"SENSOR_WATER_TANK",    // water level (cm)
-	"SENSOR_WEATHER",       // weather station / anemometer
-	"SENSOR_BELL",          // smart doorbell
-	"SENSOR_SMART_RELAY",   // master relay + power metering
-	"SENSOR_SMART_PLUG",    // smart plug + power metering
-	"DI_DO",                // digital I/O module
-	"DI/DO",                // digital I/O module (HIOTO spelling variant)
+	"AKTUATOR",            // lamps, smart plugs, door locks, sirens, DO modules
+	"SENSOR",              // light switches, RFID, panic buttons, DI modules
+	"SENSOR_CAMERA",       // security cameras
+	"SENSOR_SUHU",         // temperature + humidity
+	"SENSOR_GAS_DETECTOR", // gas concentration
+	"SENSOR_WATER_TANK",   // water level (cm)
+	"SENSOR_WEATHER",      // weather station / anemometer
+	"SENSOR_BELL",         // smart doorbell
+	"SENSOR_SMART_RELAY",  // master relay + power metering
+	"SENSOR_SMART_PLUG",   // smart plug + power metering
+	"DI_DO",               // digital I/O module
+	"DI/DO",               // digital I/O module (HIOTO spelling variant)
 }
 
 // Kind is how a device participates in the rule engine.

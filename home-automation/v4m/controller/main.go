@@ -200,9 +200,9 @@ func kickRules() {
 	default:
 	}
 }
-func (s *state) putSensor(k string, v float64)       { s.mu.Lock(); s.sensors[k] = v; s.mu.Unlock() }
-func (s *state) putOverride(k string, v bool)        { s.mu.Lock(); s.overrides[k] = v; s.mu.Unlock() }
-func (s *state) putActType(k string, v int)          { s.mu.Lock(); s.actTypes[k] = v; s.mu.Unlock() }
+func (s *state) putSensor(k string, v float64) { s.mu.Lock(); s.sensors[k] = v; s.mu.Unlock() }
+func (s *state) putOverride(k string, v bool)  { s.mu.Lock(); s.overrides[k] = v; s.mu.Unlock() }
+func (s *state) putActType(k string, v int)    { s.mu.Lock(); s.actTypes[k] = v; s.mu.Unlock() }
 func (s *state) putRule(r rule) {
 	s.mu.Lock()
 	s.rules[r.Name] = r
