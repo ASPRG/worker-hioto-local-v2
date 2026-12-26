@@ -47,20 +47,8 @@ func broadcastWS(msg []byte) {
 	}
 }
 
-func handleWS(db *DB, publish func(string, float64), adminKey string) http.HandlerFunc {
+func handleWS(db *DB, publish func(string, float64)) http.HandlerFunc {
 	return func(rw http.ResponseWriter, r *http.Request) {
-		if adminKey != "" {
-			authHeader := r.Header.Get("Authorization")
-			if !strings.HasPrefix(authHeader, "Bearer ") {
-				http.Error(rw, "unauthorized", http.StatusUnauthorized)
-				return
-			}
-			tok := strings.TrimPrefix(authHeader, "Bearer ")
-			if tok == "" || tok != adminKey {
-				http.Error(rw, "unauthorized", http.StatusUnauthorized)
-				return
-			}
-		}
 		conn, err := wsUpgrader.Upgrade(rw, r, nil)
 		if err != nil {
 			log.Printf("[ws] upgrade: %v", err)

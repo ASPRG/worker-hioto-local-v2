@@ -36,7 +36,7 @@ type config struct {
 	brokerHost string // public broker address encoded in QR
 	mqttPort   int    // plaintext MQTT port encoded in QR
 	httpPort   int    // device-management HTTP API port
-	adminKey   string // shared secret for management API and WebSocket (Authorization: Bearer)
+	adminKey   string // shared secret for all HTTP and WebSocket routes
 }
 
 func envOr(key, def string) string {
@@ -396,7 +396,7 @@ func importRulesJSON(d *DB, path string) error {
 func main() {
 	cfg := parseConfig()
 	if cfg.adminKey == "" {
-		log.Printf("[warn] ADMIN_KEY not set — WebSocket and management API are unauthenticated")
+		log.Fatal("ADMIN_KEY is required: it protects every HTTP and WebSocket route")
 	}
 	// Cap rule evaluation at 3 times/second (min 333 ms per tick).
 	if cfg.periodMS < 333 {

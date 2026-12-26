@@ -288,7 +288,7 @@ func startHiotoAPI(db *DB, st *state, cfg config, publish func(string, float64),
 			}
 
 		case path == "/api/ws":
-			handleWS(db, publish, cfg.adminKey)(rw, r)
+			handleWS(db, publish)(rw, r)
 
 		default:
 			hiotoJSON(rw, 404, "not found", nil)
@@ -298,7 +298,7 @@ func startHiotoAPI(db *DB, st *state, cfg config, publish func(string, float64),
 	addr := fmt.Sprintf(":%d", port)
 	log.Printf("HIOTO-compatible API on %s", addr)
 	go func() {
-		if err := http.ListenAndServe(addr, mux); err != nil {
+		if err := http.ListenAndServe(addr, withAuth(cfg.adminKey, mux)); err != nil {
 			log.Fatalf("hioto http: %v", err)
 		}
 	}()
