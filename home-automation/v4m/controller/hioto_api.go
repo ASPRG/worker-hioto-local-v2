@@ -271,7 +271,11 @@ func startHiotoAPI(db *DB, st *state, cfg config, publish func(string, float64),
 			case http.MethodPut:
 				hiotoUpdateDevice(rw, r, db, guid, reg)
 			case http.MethodDelete:
-				_ = db.deleteDevice(guid)
+				if err := db.deleteDevice(guid); err != nil {
+					hiotoJSON(rw, 500, "database error", nil)
+					log.Printf("[db] %v", err)
+					return
+				}
 				reg.Refresh(db, guid)
 				hiotoJSON(rw, 200, "Success", map[string]bool{"ok": true})
 			default:
@@ -299,7 +303,7 @@ func startHiotoAPI(db *DB, st *state, cfg config, publish func(string, float64),
 	addr := fmt.Sprintf(":%d", port)
 	log.Printf("HIOTO-compatible API on %s", addr)
 	go func() {
-		if err := http.ListenAndServe(addr, withAuth(cfg.adminKey, mux)); err != nil {
+		if err := newServer(addr, withAuth(cfg.adminKey, mux)).ListenAndServe(); err != nil {
 			log.Fatalf("hioto http: %v", err)
 		}
 	}()
@@ -367,7 +371,11 @@ func hiotoRegisterDevice(rw http.ResponseWriter, r *http.Request, db *DB, reg *d
 	if dev.Type == "" {
 		dev.Type = "SENSOR"
 	}
-	_ = db.upsertDevice(dev)
+	if err := db.upsertDevice(dev); err != nil {
+		hiotoJSON(rw, 500, "database error", nil)
+		log.Printf("[db] %v", err)
+		return
+	}
 	reg.Refresh(db, dev.GUID)
 	hiotoJSON(rw, 200, "Success register device", map[string]string{"guid": dev.GUID})
 }
@@ -394,7 +402,11 @@ func hiotoUpdateDevice(rw http.ResponseWriter, r *http.Request, db *DB, guid str
 	cur.Type = b.Type
 	cur.MAC = b.MAC
 	cur.Category = b.Type
-	_ = db.updateDevice(cur)
+	if err := db.updateDevice(cur); err != nil {
+		hiotoJSON(rw, 500, "database error", nil)
+		log.Printf("[db] %v", err)
+		return
+	}
 	reg.Refresh(db, guid)
 	hiotoJSON(rw, 200, "Success Update Device", map[string]string{"guid": guid})
 }
@@ -429,7 +441,11 @@ func hiotoCreateRule(rw http.ResponseWriter, r *http.Request, db *DB, st *state)
 		hiotoJSON(rw, 400, "guid_sensor, sensor_input_value, guid_aktuator, aktuator_output_value required", nil)
 		return
 	}
-	_ = db.insertRuleDevice(RuleDevice{InputGUID: inGUID, InputValue: inVal, OutputGUID: outGUID, OutputValue: outVal})
+	if err := db.insertRuleDevice(RuleDevice{InputGUID: inGUID, InputValue: inVal, OutputGUID: outGUID, OutputValue: outVal}); err != nil {
+		hiotoJSON(rw, 500, "database error", nil)
+		log.Printf("[db] %v", err)
+		return
+	}
 	reloadRules(st, db)
 	hiotoJSON(rw, 200, "Success create rules", map[string]bool{"ok": true})
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"log"
 	"net/http"
 	"sort"
 	"strconv"
@@ -228,7 +229,11 @@ func registerWebHandlers(mux *http.ServeMux, db *DB, publish func(string, float6
 		if dev.Type == "" {
 			dev.Type = "SENSOR"
 		}
-		_ = db.upsertDevice(dev)
+		if err := db.upsertDevice(dev); err != nil {
+			http.Error(rw, "database error", 500)
+			log.Printf("[db] %v", err)
+			return
+		}
 		reg.Refresh(db, dev.GUID)
 		_ = json.NewEncoder(rw).Encode(map[string]interface{}{"guid": dev.GUID, "type": dev.Type, "device": dev})
 	})
@@ -238,7 +243,11 @@ func registerWebHandlers(mux *http.ServeMux, db *DB, publish func(string, float6
 			http.Error(rw, "guid required", 400)
 			return
 		}
-		_ = db.deleteDevice(guid)
+		if err := db.deleteDevice(guid); err != nil {
+			http.Error(rw, "database error", 500)
+			log.Printf("[db] %v", err)
+			return
+		}
 		reg.Refresh(db, guid)
 		_ = json.NewEncoder(rw).Encode(map[string]bool{"ok": true})
 	})
