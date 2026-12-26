@@ -2,55 +2,47 @@ package main
 
 import "sync"
 
-// deviceRegistry is a concurrency-safe in-memory cache of registered devices.
-// It wraps map[string]Device behind an RWMutex so the AMQP consumer goroutine
-// and the HTTP handler goroutines can access it without data races.
+// deviceRegistry is a concurrency-safe in-memory cache of the registrations table,
+// shared by the AMQP consumer goroutine and the HTTP handlers.
 type deviceRegistry struct {
 	mu sync.RWMutex
 	m  map[string]Device
 }
 
-func newRegistry(initial []Device) *deviceRegistry {
-	r := &deviceRegistry{m: make(map[string]Device, len(initial))}
-	for _, d := range initial {
-		r.m[d.GUID] = d
-	}
-	return r
+func newRegistry() *deviceRegistry {
+	return &deviceRegistry{m: map[string]Device{}}
 }
 
 // Get returns the device for the given GUID and whether it was found.
 func (r *deviceRegistry) Get(guid string) (Device, bool) {
 	r.mu.RLock()
+	defer r.mu.RUnlock()
 	d, ok := r.m[guid]
-	r.mu.RUnlock()
 	return d, ok
 }
 
-// Name returns the device name for the given GUID, or the GUID itself if not found.
+// Name returns the device name, or "" for an unknown GUID.
 func (r *deviceRegistry) Name(guid string) string {
-	r.mu.RLock()
-	d, ok := r.m[guid]
-	r.mu.RUnlock()
-	if ok && d.Name != "" {
-		return d.Name
-	}
-	return guid
+	d, _ := r.Get(guid)
+	return d.Name
 }
 
 // Set stores or replaces a device.
 func (r *deviceRegistry) Set(guid string, d Device) {
 	r.mu.Lock()
+	defer r.mu.Unlock()
 	r.m[guid] = d
-	r.mu.Unlock()
 }
 
-// All returns a snapshot of all devices (safe to iterate without holding the lock).
-func (r *deviceRegistry) All() []Device {
-	r.mu.RLock()
-	out := make([]Device, 0, len(r.m))
-	for _, d := range r.m {
-		out = append(out, d)
+// Refresh re-reads one device from the database after a write, adding, replacing
+// or removing its entry. The lock is held across the read so concurrent writers
+// cannot leave an older row behind.
+func (r *deviceRegistry) Refresh(db *DB, guid string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if d, ok := db.getDevice(guid); ok {
+		r.m[guid] = d
+		return
 	}
-	r.mu.RUnlock()
-	return out
+	delete(r.m, guid)
 }

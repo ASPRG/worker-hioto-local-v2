@@ -77,6 +77,7 @@ func startHTTP(db *DB, st *state, cfg config, publish func(string, float64), reg
 			send(rw, 500, map[string]string{"error": err.Error()})
 			return
 		}
+		reg.Refresh(db, dev.GUID)
 		log.Printf("[register] %s (%s)", dev.GUID, dev.Type)
 		send(rw, 200, map[string]interface{}{
 			"guid":       dev.GUID,
@@ -143,6 +144,7 @@ func startHTTP(db *DB, st *state, cfg config, publish func(string, float64), reg
 				send(rw, 500, map[string]string{"error": err.Error()})
 				return
 			}
+			reg.Refresh(db, guid)
 			log.Printf("[revoke] %s", guid)
 			send(rw, 200, map[string]bool{"ok": true})
 			return
@@ -183,26 +185,7 @@ func startHTTP(db *DB, st *state, cfg config, publish func(string, float64), reg
 				send(rw, 500, map[string]string{"error": err.Error()})
 				return
 			}
-			// Keep the in-memory registry in sync so live broadcasts don't
-			// push stale values back to the dashboard.
-			if dev, ok := reg.Get(guid); ok {
-				dev.Name = merged.Name
-				dev.Type = merged.Type
-				dev.MAC = merged.MAC
-				dev.Status = merged.Status
-				dev.StatusDevice = merged.StatusDevice
-				dev.Version = merged.Version
-				dev.Minor = merged.Minor
-				dev.Category = merged.Category
-				dev.Quantity = merged.Quantity
-				dev.RoomID = merged.RoomID
-				dev.FloorID = merged.FloorID
-				dev.XPosition = merged.XPosition
-				dev.YPosition = merged.YPosition
-				dev.Kind = kindOf(dev.Type)
-				dev.ValueType = valueTypeOf(dev.Type)
-				reg.Set(guid, dev)
-			}
+			reg.Refresh(db, guid)
 			log.Printf("[update] %s", guid)
 			send(rw, 200, merged)
 			return
@@ -492,13 +475,14 @@ func startHTTP(db *DB, st *state, cfg config, publish func(string, float64), reg
 				send(rw, 500, map[string]string{"error": err.Error()})
 				return
 			}
+			reg.Refresh(db, guid)
 			imported++
 		}
 		send(rw, 200, map[string]int{"imported": imported})
 	})
 
 	registerTimerHandlers(mux, db, st)
-	registerWebHandlers(mux, db, publish)
+	registerWebHandlers(mux, db, publish, reg)
 
 	addr := fmt.Sprintf(":%d", cfg.httpPort)
 	log.Printf("device-management API on %s", addr)

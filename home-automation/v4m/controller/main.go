@@ -445,7 +445,7 @@ func main() {
 	// (avoids a SQLite SELECT per message; protected by RWMutex for safe
 	// concurrent access from AMQP goroutine and HTTP handler goroutines).
 	actType := map[string]int{}
-	reg := newRegistry(nil)
+	reg := newRegistry()
 	for _, dev := range devices {
 		reg.Set(dev.GUID, dev)
 		if dev.Kind == KindActuator || dev.Kind == KindHybrid {

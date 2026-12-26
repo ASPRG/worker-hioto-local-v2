@@ -95,7 +95,7 @@ func liveSnapshot(db *DB) (sensors, actuators []map[string]interface{}) {
 
 // registerWebHandlers adds the live dashboard + control endpoints and the
 // embedded manager/dashboard static files to an existing mux.
-func registerWebHandlers(mux *http.ServeMux, db *DB, publish func(string, float64)) {
+func registerWebHandlers(mux *http.ServeMux, db *DB, publish func(string, float64), reg *deviceRegistry) {
 	// live state snapshot + SSE stream
 	mux.HandleFunc("/api/state", func(rw http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
@@ -229,6 +229,7 @@ func registerWebHandlers(mux *http.ServeMux, db *DB, publish func(string, float6
 			dev.Type = "SENSOR"
 		}
 		_ = db.upsertDevice(dev)
+		reg.Refresh(db, dev.GUID)
 		_ = json.NewEncoder(rw).Encode(map[string]interface{}{"guid": dev.GUID, "type": dev.Type, "device": dev})
 	})
 	mux.HandleFunc("/api/revoke-device/", func(rw http.ResponseWriter, r *http.Request) {
@@ -238,6 +239,7 @@ func registerWebHandlers(mux *http.ServeMux, db *DB, publish func(string, float6
 			return
 		}
 		_ = db.deleteDevice(guid)
+		reg.Refresh(db, guid)
 		_ = json.NewEncoder(rw).Encode(map[string]bool{"ok": true})
 	})
 
