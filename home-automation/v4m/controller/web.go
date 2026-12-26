@@ -205,6 +205,10 @@ func registerWebHandlers(mux *http.ServeMux, db *DB, publish func(string, float6
 			http.Error(rw, "serial required", 400)
 			return
 		}
+		if dev, ok := reg.Get(serial); ok && dev.Kind == KindActuator {
+			http.Error(rw, "device is an actuator, use /api/override", 400)
+			return
+		}
 		// manual sensor set: record locally and push a state value.
 		recordLive(serial, "sensor", 1, val, "", "")
 		publish(serial, val)
