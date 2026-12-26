@@ -32,6 +32,7 @@ type config struct {
 	exchange   string
 	periodMS   int
 	dbPath     string
+	seed       bool
 	rulesJSON  string
 	brokerHost string // public broker address encoded in QR
 	mqttPort   int    // plaintext MQTT port encoded in QR
@@ -64,6 +65,7 @@ func parseConfig() config {
 	flag.StringVar(&c.exchange, "exchange", envOr("EXCHANGE", "home.automation"), "topic exchange")
 	flag.IntVar(&c.periodMS, "period-ms", envIntOr("PERIOD_MS", 1000), "control loop cadence")
 	flag.StringVar(&c.dbPath, "db", envOr("DB_PATH", "/var/lib/homeautomation/v4m.db"), "SQLite database")
+	flag.BoolVar(&c.seed, "seed", false, "load example devices and rules into an empty database")
 	flag.StringVar(&c.rulesJSON, "rules-json", envOr("RULES_JSON", ""), "rule_devices JSON export to import on startup")
 	flag.StringVar(&c.brokerHost, "broker-host", envOr("BROKER_HOST", "192.168.137.44"), "public broker address (for QR)")
 	flag.IntVar(&c.mqttPort, "mqtt-port", envIntOr("MQTT_PORT", 1883), "plaintext MQTT port (for QR)")
@@ -397,6 +399,19 @@ func importRulesJSON(d *DB, path string) error {
 	return d.importRuleDevices(rows)
 }
 
+// seedIfEmpty loads the example devices and rules into an empty database, for
+// demos and the simulator.
+func seedIfEmpty(db *DB, enabled bool) {
+	if !enabled || db.countDevices() != 0 {
+		return
+	}
+	seedDefaultDevices(db)
+	seedHiotoDevices(db)
+	seedHiotoRules(db)
+	seedLightRules(db)
+	log.Printf("[seed] seeded example devices + rules")
+}
+
 // ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
@@ -426,7 +441,7 @@ func main() {
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
 	go func() { <-sig; tel.flush(); os.Exit(0) }()
 
-	// Import rule_devices from a JSON export if provided; otherwise seed defaults.
+	// Import rule_devices from a JSON export if provided.
 	if cfg.rulesJSON != "" {
 		if err := importRulesJSON(db, cfg.rulesJSON); err != nil {
 			log.Printf("[import] %v", err)
@@ -434,13 +449,7 @@ func main() {
 			log.Printf("[import] imported rule_devices from %s", cfg.rulesJSON)
 		}
 	}
-	if db.countDevices() == 0 {
-		seedDefaultDevices(db)
-		seedHiotoDevices(db)
-		seedHiotoRules(db)
-		seedLightRules(db)
-		log.Printf("[seed] seeded default devices + rules")
-	}
+	seedIfEmpty(db, cfg.seed)
 
 	// Load devices + rules from SQLite.
 	devices, err := db.listDevices()

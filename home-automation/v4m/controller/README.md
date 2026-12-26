@@ -457,3 +457,5 @@ See `../../DEVICE-DEVELOPMENT-GUIDE.md` §4.2 for the device-side TLS setup.
 *As-built: V4m2 controller, 135 devices, 278 rule_devices (132 switch-state
 rules), 6 advanced rules, timer rules (at/window/duration), bounded telemetry,
 HIOTO-compatible `:8000` API, embedded dashboard, MQTT TLS terminator (stunnel).*
+
+Example devices and rules load into an empty database only with `-seed`.
