@@ -59,13 +59,16 @@ func parseConfig() config {
 	flag.StringVar(&c.host, "host", envOr("AMQP_HOST", "127.0.0.1"), "AMQP host (127.0.0.1 when running on the Pi)")
 	flag.IntVar(&c.port, "port", envIntOr("AMQP_PORT", 5672), "AMQP port")
 	flag.StringVar(&c.vhost, "vhost", envOr("AMQP_VHOST", "/"), "AMQP vhost")
-	flag.StringVar(&c.user, "user", envOr("AMQP_USER", "admin"), "username")
-	flag.StringVar(&c.password, "password", envOr("AMQP_PASS", "123456Aa!"), "password")
+	flag.StringVar(&c.user, "user", envOr("AMQP_USER", ""), "username")
+	flag.StringVar(&c.password, "password", envOr("AMQP_PASS", ""), "password")
 	flag.StringVar(&c.exchange, "exchange", envOr("EXCHANGE", "home.automation"), "topic exchange")
 	flag.IntVar(&c.periodMS, "period-ms", envIntOr("PERIOD_MS", 1000), "control loop cadence")
 	flag.StringVar(&sensors, "sensors", envOr("SENSORS", "SNS-SW-0001,SNS-SW-0002,SNS-SW-0003,SNS-SW-0004,SNS-SW-0005"), "comma-separated switch sensor serials")
 	flag.StringVar(&actuators, "actuators", envOr("ACTUATORS", "ACT-LMP-0001,ACT-LMP-0002,ACT-LMP-0003,ACT-LMP-0004,ACT-LMP-0005"), "comma-separated lamp actuator serials")
 	flag.Parse()
+	if c.user == "" || c.password == "" {
+		log.Fatal("AMQP_USER and AMQP_PASS are required")
+	}
 
 	c.sensors = splitCSV(sensors)
 	c.actuators = splitCSV(actuators)

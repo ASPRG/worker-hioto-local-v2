@@ -8,7 +8,7 @@ const path = require('path');
 const BROKER = process.env.MQTT_HOST || '192.168.137.44';
 const PORT = Number(process.env.MQTT_PORT || 1883);
 const USER = process.env.MQTT_USER || 'admin';
-const PASS = process.env.MQTT_PASS || '123456Aa!';
+const PASS = process.env.MQTT_PASS || '';
 
 function brokerUrl() { return `mqtt://${BROKER}:${PORT}`; }
 

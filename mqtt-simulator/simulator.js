@@ -40,7 +40,7 @@ Options (env var fallback in parentheses):
   --status <topic>     Status topic       (STATUS)      [default: iot/{id}/status]
   --interval <sec>     Publish interval   (INTERVAL)    [default: 5]
   --username <u>       MQTT username      (MQTT_USER)   [default: admin]
-  --password <p>       MQTT password      (MQTT_PASS)   [default: 123456Aa!]
+  --password <p>       MQTT password      (MQTT_PASS)   (required)
   -h, --help           Show this help
 
 Topic templates use {id} as a placeholder for the device ID.
@@ -49,7 +49,7 @@ Examples:
   node simulator.js
   node simulator.js --device pump-01 --interval 2
   node simulator.js --count 5 --telemetry 'factory/{id}/sensors'
-  node simulator.js --broker mqtt://192.168.137.44:1883 --username admin --password 123456Aa!
+  node simulator.js --broker mqtt://192.168.137.44:1883 --username admin --password <password>
 `;
 
 if (has('-h') || has('--help')) {
@@ -64,8 +64,8 @@ const telemetryTpl = getArg('--telemetry') || process.env.TELEMETRY || 'iot/{id}
 const commandTpl   = getArg('--command')   || process.env.COMMAND   || 'iot/{id}/commands';
 const statusTpl    = getArg('--status')    || process.env.STATUS    || 'iot/{id}/status';
 const interval     = Math.max(0.5, parseFloat(getArg('--interval') || process.env.INTERVAL || '5'));
-const username     = getArg('--username')  || process.env.MQTT_USER || 'admin';
-const password     = getArg('--password')  || process.env.MQTT_PASS || '123456Aa!';
+const username     = getArg('--username')  || process.env.MQTT_USER || '';
+const password     = getArg('--password')  || process.env.MQTT_PASS || '';
 
 const fillTopic = (tpl, id) => tpl.replace(/\{id\}/g, id);
 

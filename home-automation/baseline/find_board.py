@@ -71,7 +71,7 @@ def try_default_login(ip: str, timeout: float = 12.0):
     c = paramiko.SSHClient()
     c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
     try:
-        c.connect(ip, port=22, username="root", password="1234",
+        c.connect(ip, port=22, username="root", password=os.environ["BOARD_PASS"],
                   look_for_keys=False, allow_agent=False, timeout=timeout,
                   banner_timeout=timeout, auth_timeout=timeout)
         out = ""
@@ -90,6 +90,8 @@ def try_default_login(ip: str, timeout: float = 12.0):
 
 
 def main():
+    if not os.environ.get("BOARD_PASS"):
+        sys.exit("Set BOARD_PASS (SSH password of the board)")
     ap = argparse.ArgumentParser()
     ap.add_argument("--subnets", nargs="+", required=True)
     ap.add_argument("--port", type=int, default=22)

@@ -81,7 +81,7 @@ v5.0 directly closes HIOTO's top security findings (#2 unauthenticated enumerati
 ## 5. Shared weaknesses (both systems)
 
 1. **No AMQP reconnect.** HIOTO §11.1 explicitly lists this; v5.0's `controller-v5` has the same pattern (`amqp.DialTLS` + `log.Fatalf`, recovered via `systemd Restart=always`). Both should add an in-process reconnect loop.
-2. **Plaintext credentials.** HIOTO `.env` (world-readable); v5.0 `admin`/`123456Aa!` hardcoded in `lib.js`/controller flags. v5.0 mitigates via certs, but the shared password is still a weak second factor.
+2. **Plaintext credentials.** HIOTO `.env` (world-readable); v5.0 `admin`/`<password>` hardcoded in `lib.js`/controller flags. v5.0 mitigates via certs, but the shared password is still a weak second factor.
 3. **Single point of failure.** HIOTO: one Xiaomi AP for 46 devices. v5.0: broker + controller + logger + device-manager all on one 512 MB Pi — which already showed overload / reconnect-storm fragility during this build.
 
 ---

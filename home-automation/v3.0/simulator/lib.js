@@ -5,7 +5,7 @@
 const BROKER = process.env.MQTT_HOST || '192.168.137.44';
 const PORT = Number(process.env.MQTT_PORT || 1883);
 const USER = process.env.MQTT_USER || 'admin';
-const PASS = process.env.MQTT_PASS || '123456Aa!';
+const PASS = process.env.MQTT_PASS || '';
 
 // Inventory — house of 2 parents + 4 children.
 const SWITCHES = ['SNS-SW-001', 'SNS-SW-002', 'SNS-SW-003', 'SNS-SW-004', 'SNS-SW-005', 'SNS-SW-006', 'SNS-SW-007']; // 007 = master

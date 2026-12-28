@@ -86,7 +86,7 @@ Dependencies are vendored in `go.mod`/`go.sum` (`amqp091-go`, `modernc.org/sqlit
 ```bash
 ./controller-v4m \
   -broker-host 192.168.1.22 \
-  -vhost /smarthome -user smarthome -password 'Ssm4rt2!' \
+  -vhost /smarthome -user smarthome -password '<password>' \
   -db /var/lib/homeautomation/v4m.db \
   -http-port 8081
 ```
@@ -365,6 +365,9 @@ store in `telemetry.go`.
 
 Systemd unit: `controller-v4m.service`
 
+Create `/etc/hioto/controller.env` (mode 0600) with `AMQP_USER` and `AMQP_PASS` **before**
+replacing the binary. The controller refuses to start without them.
+
 ```ini
 [Unit]
 After=rabbitmq-server.service
@@ -373,7 +376,7 @@ Wants=rabbitmq-server.service
 Type=simple
 ExecStart=/root/controller-v4m -period-ms 1000 -db /var/lib/homeautomation/v4m.db \
   -http-port 8081 -broker-host 192.168.1.22 -vhost /smarthome \
-  -user smarthome -password 'Ssm4rt2!'
+  -user smarthome -password '<password>'
 Restart=always
 RestartSec=5
 ```
@@ -413,9 +416,9 @@ username `/smarthome:smarthome`.
 Verified end-to-end (publish via 8883 → receive on 1883):
 
 ```bash
-mosquitto_sub -h 127.0.0.1 -p 1883 -u '/smarthome:smarthome' -P 'Ssm4rt2!' -t test/tls -C 1 &
+mosquitto_sub -h 127.0.0.1 -p 1883 -u '/smarthome:smarthome' -P '<password>' -t test/tls -C 1 &
 mosquitto_pub -h 127.0.0.1 -p 8883 --cafile ca.crt --cert ESP32-DEMO-01.crt --key ESP32-DEMO-01.key \
-  -u '/smarthome:smarthome' -P 'Ssm4rt2!' -t test/tls -m hello
+  -u '/smarthome:smarthome' -P '<password>' -t test/tls -m hello
 ```
 
 See `../../DEVICE-DEVELOPMENT-GUIDE.md` §4.2 for the device-side TLS setup.
