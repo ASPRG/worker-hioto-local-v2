@@ -67,6 +67,16 @@ controller/
 
 ---
 
+## Authentication
+
+Set `ADMIN_KEY` in `/etc/hioto/controller.env` (mode 0600) before starting; the controller
+refuses to start without it. Every route on ports 8081 and 8000, including `/api/ws` and
+`qr.png`, needs `Authorization: Bearer <ADMIN_KEY>`. In a browser, open `/login` once.
+
+The key is shared by all clients and sent over plain HTTP, so it only suits a trusted LAN.
+
+---
+
 ## 3. Build & run
 
 ### 3.1 Cross-compile (from a PC) to ARMv7

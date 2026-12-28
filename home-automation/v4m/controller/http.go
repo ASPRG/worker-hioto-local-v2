@@ -503,7 +503,7 @@ func startHTTP(db *DB, st *state, cfg config, publish func(string, float64), dev
 	addr := fmt.Sprintf(":%d", cfg.httpPort)
 	log.Printf("device-management API on %s", addr)
 	go func() {
-		if err := http.ListenAndServe(addr, mux); err != nil {
+		if err := http.ListenAndServe(addr, withAuth(cfg.adminKey, mux)); err != nil {
 			log.Fatalf("http: %v", err)
 		}
 	}()

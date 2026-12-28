@@ -298,7 +298,7 @@ func startHiotoAPI(db *DB, st *state, cfg config, publish func(string, float64),
 	addr := fmt.Sprintf(":%d", port)
 	log.Printf("HIOTO-compatible API on %s", addr)
 	go func() {
-		if err := http.ListenAndServe(addr, mux); err != nil {
+		if err := http.ListenAndServe(addr, withAuth(cfg.adminKey, mux)); err != nil {
 			log.Fatalf("hioto http: %v", err)
 		}
 	}()
